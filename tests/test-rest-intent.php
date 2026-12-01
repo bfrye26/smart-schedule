@@ -43,4 +43,7 @@ if (!is_wp_error($private_future) || $private_future->code !== 'smart_schedule_p
 // An explicit demotion to draft in the same request is a deliberate unpublish-and-reschedule.
 $demote = Smart_Schedule::apply_utc_intent(clone $source, new Fake_Request(array('id'=>52,'status'=>'draft','date'=>$future_site,'smart_schedule_utc_intent'=>$future_time)));
 if (is_wp_error($demote) || $demote->post_date_gmt !== str_replace(array('T','Z'),array(' ',''),$future_time)) { fwrite(STDERR,"FAIL: explicit draft demotion with future schedule rejected\n");exit(1); }
-echo "PASS: DST folds, wrong-date guard, published/private backdating, draft past rejection, published-future safeguard, and native saves.\n";
+// The picker's Now reset rides on WordPress's own null date; with no intent staged the plugin must leave it untouched.
+$reset=Smart_Schedule::apply_utc_intent(clone $source, new Fake_Request(array('id'=>52,'date'=>null,'smart_schedule_utc_intent'=>'')));
+if (is_wp_error($reset) || isset($reset->post_date)) { fwrite(STDERR,"FAIL: Now reset (null date, cleared intent) was altered\n");exit(1); }
+echo "PASS: DST folds, wrong-date guard, published/private backdating, draft past rejection, published-future safeguard, Now reset passthrough, and native saves.\n";

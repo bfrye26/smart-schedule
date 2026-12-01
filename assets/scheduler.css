@@ -14,6 +14,10 @@ body.ss-dialog-open {overflow:hidden}
 .ss-dialog-header h2 {font-size:13px!important;font-weight:600!important;margin:0!important;line-height:1.45!important;color:#30343a}
 .ss-close {border:0;background:transparent;color:#646970;border-radius:3px;width:27px;height:27px;line-height:1;font-size:20px!important;padding:0}
 .ss-close:hover {color:#1e1e1e;background:#f0f0f1}
+.ss-header-actions {display:flex;align-items:center;gap:2px}
+.ss-dialog-header .ss-now {border:0!important;background:transparent;color:var(--ss-accent);border-radius:3px;padding:4px 8px;font-size:12px!important;line-height:1.3;white-space:nowrap}
+.ss-dialog-header .ss-now:hover:not(:disabled) {background:#f0f0f1;text-decoration:underline}
+.ss-dialog-header .ss-now:disabled {opacity:.45;cursor:not-allowed}
 .ss-dialog-content {padding:11px 13px 10px}
 .ss-layout {display:block}
 .ss-main-column {min-width:0}

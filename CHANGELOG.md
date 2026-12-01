@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0 (2026-12-01)
+
+- **New "Now" control in the picker header**, in the same place as the native WordPress publish popover. It resets a post's date to the present: a published post with any past date (for example a year ago) takes the current time when you click **Update**, and a scheduled or draft post returns to **Immediately** so it publishes as soon as you save.
+- Gutenberg hands the reset to WordPress itself (the same null-date edit as the native control), so WordPress stamps the real save time. A UTC intent staged by an earlier **Apply** is cleared in the same edit; left in place it would be rejected as a date mismatch and block the save. Reopening the picker before saving shows the present, not the superseded date.
+- Classic Editor fills the native timestamp fields with the current website time and runs the same native staging as **Apply**. During the repeated hour of a daylight-saving fallback it still refuses, as it does for any ambiguous time.
+- The current time always comes from the server clock (new `now` flag on the `/format` REST endpoint), never the browser's. **Now** is not subject to the minimum lead time because nothing is scheduled.
+- **Fixed the calendar Today button**, which selected the UTC calendar day; it now selects the current day in the selected timezone (it previously selected the next day every evening).
+- Tests: mocked Gutenberg and Classic **Now** flows (stale-intent clear, reopen at the present, scheduled post, REST failure) and live REST checks of the server clock and of the null-date reset on published, scheduled and draft posts. The browser suites now freeze the browser clock on the build date: their scenario dates were pinned to November 2026 and the 1.2.0 suites failed once those dates had passed.
+
 ## 1.2.0 (2026-11-17)
 
 - **The "Time shown in" selector now always opens in the website timezone.** Another timezone is shown only when the editor explicitly selects one, and the selection applies to that picker session only — reopening the picker returns to the website timezone.

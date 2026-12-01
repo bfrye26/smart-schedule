@@ -42,10 +42,11 @@ foreach ( glob( $root . '/assets/*.js' ) as $file ) {
 }
 ksort( $entries );
 
+preg_match( '/^\s*\* Version:\s*(\S+)/m', (string) file_get_contents( $root . '/smart-schedule.php' ), $version );
 $pot = '# Smart Schedule translation template.
 msgid ""
 msgstr ""
-"Project-Id-Version: Smart Schedule 1.1.0\n"
+"Project-Id-Version: Smart Schedule ' . $version[1] . '\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"

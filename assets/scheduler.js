@@ -18,6 +18,17 @@
     }
     function pad(v) { return String(v).padStart(2, '0'); }
     function dateFormat(d) { return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+    // Calendar date of an instant in a timezone. Intl carries the DST rules;
+    // fixed UTC offsets are computed directly because Intl rejects that spelling.
+    function zonedDate(instant, zone) {
+        var fixed = /^[+-]\d{2}:\d{2}$/.test(zone);
+        var offset = fixed ? (zone.charAt(0) === '-' ? -1 : 1) * (Number(zone.slice(1, 3)) * 3600 + Number(zone.slice(4, 6)) * 60) : 0;
+        var parts = {};
+        try {
+            new Intl.DateTimeFormat('en-CA', {timeZone: fixed ? 'UTC' : zone, year: 'numeric', month: '2-digit', day: '2-digit'}).formatToParts(instant).forEach(function (p) { if (p.type !== 'literal') { parts[p.type] = p.value; } });
+        } catch (e) { return dateFormat(new Date(instant.getTime() + offset * 1000)); }
+        return parts.year + '-' + parts.month + '-' + parts.day;
+    }
     function dateParts(value) {
         if (!/^\d{4}-\d\d-\d\d$/.test(value)) { return null; }
         var d = new Date(value + 'T12:00:00Z');
@@ -67,7 +78,7 @@
         dialog.setAttribute('aria-labelledby', 'ss-title');
         overlay.appendChild(dialog);
         dialog.innerHTML = [
-            '<header class="ss-dialog-header"><h2 id="ss-title">' + __('Publish', 'smart-schedule') + '</h2><button type="button" class="ss-close" aria-label="' + __('Close scheduler', 'smart-schedule') + '">×</button></header>',
+            '<header class="ss-dialog-header"><h2 id="ss-title">' + __('Publish', 'smart-schedule') + '</h2><div class="ss-header-actions"><button type="button" class="ss-now" title="' + __('Reset to the current date and time', 'smart-schedule') + '">' + __('Now', 'smart-schedule') + '</button><button type="button" class="ss-close" aria-label="' + __('Close scheduler', 'smart-schedule') + '">×</button></div></header>',
             '<div class="ss-dialog-content">',
             '<div class="ss-layout">',
             '<div class="ss-main-column">',
@@ -260,7 +271,8 @@
             focusDay(str);
         });
         $('.ss-month-today').addEventListener('click', function () {
-            state.date = dateFormat(new Date());
+            // Today in the selected timezone; the UTC calendar day can already be tomorrow.
+            state.date = zonedDate(new Date(), state.zone);
             state.choice = '';
             refreshInput(); schedule();
         });
@@ -463,6 +475,24 @@
         $('.ss-month-prev').addEventListener('click', function() { state.month = new Date(Date.UTC(state.month.getUTCFullYear(),state.month.getUTCMonth()-1,1)); renderCalendar(); });
         $('.ss-month-next').addEventListener('click', function() { state.month = new Date(Date.UTC(state.month.getUTCFullYear(),state.month.getUTCMonth()+1,1)); renderCalendar(); });
         $('.ss-reset').addEventListener('click', reset);
+        // Header action mirroring the native publish popover's Now control. The
+        // host decides what a reset means (Gutenberg nulls the date so WordPress
+        // stamps the real save time; Classic fills its native timestamp fields).
+        // Without a host the current time is loaded for a normal Apply.
+        function applyNow() {
+            var btn = $('.ss-now');
+            if (btn.disabled) { return; }
+            btn.disabled = true; error('');
+            // The current time is the server's, never the browser clock's.
+            api('GET', 'format', {now: 1, timezone: state.zone, post_id: state.postId}).then(function (result) {
+                if (!overlay.parentNode) { return; }
+                if (typeof opts.onNow !== 'function') { state.choice = result.choice || ''; applyFormat(result); schedule(0); return; }
+                return Promise.resolve(opts.onNow(result)).then(close).catch(function (err) { error(err && err.message ? err.message : __('Could not reset the time.', 'smart-schedule')); });
+            }).catch(function (err) {
+                error(err.message || __('Could not load the current time.', 'smart-schedule'));
+            }).then(function () { btn.disabled = false; });
+        }
+        $('.ss-now').addEventListener('click', applyNow);
         $('.ss-apply').addEventListener('click', function() {
             var params = requestData();
             if (!params || state.busy) { return; }
@@ -477,10 +507,15 @@
         // Unscheduled drafts can carry an old last-edited post_date_gmt. Do not
         // start a new schedule on a past date unless editing an existing
         // publication. Preserve dates of future/scheduled posts unchanged.
+        // opts.utc === 'now' is a host reset with Now that is not saved yet: open
+        // a published post on the present (server clock) rather than the superseded
+        // date. Drafts still start at the next slot.
+        var liveNow = opts.utc === 'now' && isPublished();
         var minimumStart = Date.now() + (Number(cfg.minLead) || 0) * 60000;
         var nextSlot = new Date(Math.ceil((minimumStart + 15 * 60000) / (15 * 60000)) * 15 * 60000);
         var candidateUtc = opts.utc && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(opts.utc) ? opts.utc : '';
-        var initUtc = candidateUtc && (isPublished() || Date.parse(candidateUtc) > minimumStart)
+        var initUtc = liveNow ? new Date().toISOString().slice(0, 19) + 'Z'
+            : candidateUtc && (isPublished() || Date.parse(candidateUtc) > minimumStart)
             ? candidateUtc
             : nextSlot.toISOString().slice(0, 19) + 'Z';
         function initDone(result) {
@@ -519,7 +554,7 @@
                 };
             } catch (e) { return null; }
         }
-        api('GET', 'format', {utc:initUtc, timezone:state.zone, post_id:state.postId}).then(initDone).catch(function() {
+        api('GET', 'format', liveNow ? {now:1, timezone:state.zone, post_id:state.postId} : {utc:initUtc, timezone:state.zone, post_id:state.postId}).then(initDone).catch(function() {
             var fallback = localFallback(initUtc);
             if (fallback) { initDone(fallback); }
             else { error(__('Unable to load the initial time. Check your connection and try again.', 'smart-schedule')); }

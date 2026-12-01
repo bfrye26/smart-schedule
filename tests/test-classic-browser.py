@@ -28,6 +28,8 @@ if os.environ.get('SMART_SCHEDULE_CHROMIUM'):
 with sync_playwright() as p:
     browser=p.chromium.launch(**launch_kwargs)
     page=browser.new_page(viewport={'width':1280,'height':900})
+    # Scenario dates are pinned to November 2026: freeze the clock on the build date.
+    page.clock.set_fixed_time('2026-11-17T12:00:00Z')
     page.set_content(html)
     page.evaluate(setup,classic_markup)
     page.evaluate("window.SmartScheduleClassic={postId:5,status:'future',dateGmt:'2026-11-20T17:30:00Z'};")
@@ -81,5 +83,21 @@ with sync_playwright() as p:
     page.locator('#ss-year').dispatch_event('change')
     page.wait_for_function("document.querySelector('.ss-warning').textContent.includes('already published')")
     assert page.locator('.ss-apply').is_disabled(), 'Stale draft status allowed a future date on a published post'
+    # Now: a published post dated a year ago takes the current website time
+    # through the native timestamp fields and staging (Update then saves "now").
+    # Frozen at 03:00 UTC on Dec 2 = 22:00 on Dec 1 in the website timezone.
+    page.clock.set_fixed_time('2026-12-02T03:00:00Z')
+    page.set_content(html)
+    page.evaluate(setup,classic_markup)
+    page.evaluate("document.getElementById('post_status').value='publish';window.SmartScheduleClassic={postId:5,status:'publish',dateGmt:'2025-12-01T18:34:00Z'};")
+    page.add_script_tag(content=(root/'assets/classic.js').read_text())
+    page.locator('a.edit-timestamp').click()
+    page.locator('.ss-native-shell').wait_for()
+    assert page.locator('.ss-dialog-header .ss-now').inner_text()=='Now', 'Classic picker is missing the Now control'
+    page.locator('.ss-dialog-header .ss-now').click()
+    page.locator('.ss-native-shell').wait_for(state='detached')
+    assert page.evaluate('window.nativeClassicSaves')==1, 'Now did not run the native timestamp staging'
+    assert [page.locator('#'+i).input_value() for i in ('aa','mm','jj','hh','mn')]==['2026','12','01','22','00'], 'Now did not fill the native fields with the current website time'
+    assert page.locator('input[name="edit_date"]').input_value()=='true'
     browser.close()
-    print('PASS: Classic Editor timestamp replacement, published date edit, and live post-status detection')
+    print('PASS: Classic Editor timestamp replacement, published date edit, live post-status detection, and Now reset')

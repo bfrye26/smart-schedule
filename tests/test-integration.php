@@ -52,9 +52,13 @@ function rest( $method, $route, $params = array() ) {
 	}
 	return rest_do_request( $req );
 }
-function make_post( $status ) {
+function make_post( $status, $date = null ) {
 	global $created;
-	$res = rest( 'POST', '/wp/v2/posts', array( 'title' => '[Smart Schedule Test] ' . $status . ' ' . wp_rand(), 'status' => $status, 'content' => 'Temporary integration-test post.' ) );
+	$params = array( 'title' => '[Smart Schedule Test] ' . $status . ' ' . wp_rand(), 'status' => $status, 'content' => 'Temporary integration-test post.' );
+	if ( $date ) {
+		$params['date'] = $date;
+	}
+	$res = rest( 'POST', '/wp/v2/posts', $params );
 	if ( $res->get_status() !== 201 ) {
 		fwrite( STDERR, "FAIL: could not create test post (HTTP " . $res->get_status() . ")\n" );
 		exit( 1 );
@@ -140,6 +144,40 @@ try {
 	} else {
 		echo "SKIP: site timezone has no upcoming DST fold to test.\n";
 	}
+
+	// 9. The Now control: the server clock feeds the picker, and the native null-date
+	// reset stamps the save time on a published post and publishes a scheduled one.
+	$before = time();
+	$res    = rest( 'GET', '/smart-schedule/v1/format', array( 'now' => 1, 'timezone' => wp_timezone()->getName() ) );
+	$now    = $res->get_data();
+	$now_ts = isset( $now['utc'] ) ? strtotime( $now['utc'] . ' UTC' ) : 0;
+	check( 'REST /format?now returns 200', $res->get_status() === 200 );
+	check( '/format?now is minute-precise and not in the future', isset( $now['utc'] ) && 1 === preg_match( '/^\d{4}-\d\d-\d\dT\d\d:\d\d:00Z$/D', $now['utc'] ) && false === $now['future'] );
+	check( '/format?now follows the server clock', $now_ts >= $before - 60 && $now_ts <= time() );
+	check( '/format?now website time matches the UTC instant', isset( $now['site']['iso_local'] ) && $now['site']['iso_local'] === ( new DateTimeImmutable( $now['utc'] ) )->setTimezone( wp_timezone() )->format( 'Y-m-d\TH:i:s' ) );
+	wp_set_current_user( 0 );
+	$res = rest( 'GET', '/smart-schedule/v1/format', array( 'now' => 1, 'timezone' => 'UTC' ) );
+	check( 'REST /format?now rejects logged-out callers', in_array( $res->get_status(), array( 401, 403 ), true ) );
+	wp_set_current_user( (int) $GLOBALS['admins'][0] );
+
+	// The editor's Now action sends WordPress a null date with any staged intent cleared.
+	$year_ago_utc   = gmdate( 'Y-m-d\TH:i:s\Z', time() - 365 * DAY_IN_SECONDS );
+	$year_ago_local = ( new DateTimeImmutable( $year_ago_utc ) )->setTimezone( wp_timezone() )->format( 'Y-m-d\TH:i:s' );
+	$reset          = make_post( 'publish' );
+	$res = rest( 'POST', '/wp/v2/posts/' . $reset, array( 'date' => $year_ago_local, 'smart_schedule_utc_intent' => $year_ago_utc ) );
+	check( 'Published post backdated one year', $res->get_status() === 200 && get_post( $reset )->post_date_gmt === str_replace( array( 'T', 'Z' ), array( ' ', '' ), $year_ago_utc ) );
+	$res = rest( 'POST', '/wp/v2/posts/' . $reset, array( 'date' => null, 'smart_schedule_utc_intent' => '' ) );
+	check( 'Now (null date) accepted on a published post', $res->get_status() === 200 );
+	check( 'Now stamps the save time on a published post', abs( strtotime( get_post( $reset )->post_date_gmt . ' UTC' ) - time() ) <= 10 );
+	check( 'Now keeps the post published', get_post( $reset )->post_status === 'publish' );
+	$res = rest( 'POST', '/wp/v2/posts/' . $reset, array( 'date' => null, 'smart_schedule_utc_intent' => $year_ago_utc ) );
+	check( 'Now with a stale UTC intent rejected with 409', $res->get_status() === 409 && $res->get_data()['code'] === 'smart_schedule_date_mismatch' );
+	$scheduled = make_post( 'future', $site_local );
+	$res = rest( 'POST', '/wp/v2/posts/' . $scheduled, array( 'date' => null, 'smart_schedule_utc_intent' => '' ) );
+	check( 'Now publishes a scheduled post immediately', $res->get_status() === 200 && get_post( $scheduled )->post_status === 'publish' );
+	$floating = make_post( 'draft' );
+	$res = rest( 'POST', '/wp/v2/posts/' . $floating, array( 'date' => null, 'smart_schedule_utc_intent' => '' ) );
+	check( 'Now returns a draft to Immediately (floating date)', $res->get_status() === 200 && get_post( $floating )->post_status === 'draft' && '0000-00-00 00:00:00' === get_post( $floating )->post_date_gmt );
 
 	echo "All $passed live WordPress integration assertions passed.\n";
 } finally {

@@ -30,11 +30,14 @@
         if (!store || !store.getEditedPostAttribute || !store.getCurrentPostId) { return null; }
         var status = store.getEditedPostAttribute('status') || 'draft';
         var editedUTC = utcString(store.getEditedPostAttribute('date_gmt'));
+        // A null edited date is the Now reset, not yet saved: the picker opens on
+        // the present instead of the superseded saved date.
+        var editedDate = store.getEditedPostAttribute('date');
         var savedUTC = utcString(store.getCurrentPostAttribute('date_gmt'));
         return {
             id: store.getCurrentPostId() || SmartScheduleData.postId || 0,
             status: status,
-            utc: (pending && pending.utc) || editedUTC || savedUTC,
+            utc: (pending && pending.utc) || (editedDate === null ? 'now' : editedUTC || savedUTC),
             savedUTC: savedUTC
         };
     }
@@ -79,6 +82,19 @@
             status: post.status,
             utc: post.utc,
             onClose: clearActive,
+            onNow: function () {
+                var dispatch = wp.data.dispatch('core/editor');
+                if (!dispatch || !dispatch.editPost) { throw new Error(__('WordPress editor is not ready.', 'smart-schedule')); }
+                // Same edit as the native popover's Now action: a null date returns
+                // the post to "Immediately" and WordPress stamps the real time when
+                // it is saved. A UTC intent staged by an earlier Apply is cleared in
+                // the same edit; left in place it fails the server's date check.
+                dispatch.editPost({date:null, smart_schedule_utc_intent:''});
+                pending = null;
+                awaitingSave = false;
+                var current = postState();
+                notice('info', current && (current.status === 'publish' || current.status === 'private') ? __('Publication date reset to now. Click Update to save the change.', 'smart-schedule') : __('Publishing time reset to now. WordPress will publish immediately instead of scheduling.', 'smart-schedule'));
+            },
             onApply: function (result) {
                 var dispatch = wp.data.dispatch('core/editor');
                 if (!dispatch || !dispatch.editPost) { throw new Error(__('WordPress editor is not ready.', 'smart-schedule')); }

@@ -74,7 +74,11 @@
             status:liveStatus(),
             utc:pendingUTC || info.dateGmt || '',
             onClose:function () { active = null; },
-            onApply:applySchedule
+            onApply:applySchedule,
+            // Now fills the native timestamp fields with the server's current
+            // website time and runs the same native staging as Apply; the post
+            // publishes immediately because its time is no longer in the future.
+            onNow:applySchedule
         });
     }, true);
 })(window, document);

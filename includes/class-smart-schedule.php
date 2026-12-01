@@ -40,6 +40,7 @@ final class Smart_Schedule {
         // 1.2.0: the picker always opens in the website timezone; drop the
         // obsolete default_zone setting. Stored per-editor timezone prefs are
         // left in place but ignored (clock format and favourites still apply).
+        // 1.3.0: adds the Now control; no data migration needed.
         $opts = get_option( self::OPTION, array() );
         if ( is_array( $opts ) && array_key_exists( 'default_zone', $opts ) ) {
             unset( $opts['default_zone'] );
@@ -415,7 +416,13 @@ final class Smart_Schedule {
     }
 
     public static function format( $request ) {
-        $res = Smart_Schedule_Time::from_utc( $request->get_param( 'utc' ), $request->get_param( 'timezone' ) );
+        $utc = $request->get_param( 'utc' );
+        // The picker's Now control reads the server clock (minute precision),
+        // never the browser's, so a skewed client cannot stage a future time.
+        if ( $request->get_param( 'now' ) ) {
+            $utc = gmdate( 'Y-m-d\TH:i:00\Z' );
+        }
+        $res = Smart_Schedule_Time::from_utc( $utc, $request->get_param( 'timezone' ) );
         if ( is_wp_error( $res ) ) {
             $res->add_data( array( 'status' => 400 ) );
         }

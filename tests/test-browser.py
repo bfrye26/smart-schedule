@@ -26,6 +26,9 @@ if os.environ.get('SMART_SCHEDULE_CHROMIUM'):
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(**launch_kwargs)
     page = browser.new_page(viewport={'width': 1440, 'height': 1050})
+    # Scenario dates are pinned to November 2026. Freeze the clock on the build
+    # date so they stay in the future; real timers keep running.
+    page.clock.set_fixed_time('2026-11-17T12:00:00Z')
     errors = []
     page.on('pageerror', lambda err: errors.append(str(err)))
     page.set_content(html)
@@ -80,7 +83,8 @@ with sync_playwright() as playwright:
     assert not page.locator('.ss-compact-conversion').is_visible(), 'Website time should not show a duplicate conversion when website timezone is selected'
     # Calendar: Today button and arrow-key navigation.
     page.locator('.ss-month-today').click()
-    assert page.evaluate("document.querySelector('#ss-date').value === new Date().toISOString().slice(0,10)"), 'Today button did not select the current date'
+    # Today must be the website-timezone calendar day, not the UTC one.
+    assert page.evaluate("document.querySelector('#ss-date').value === new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())"), 'Today button did not select the current website-timezone date'
     page.locator('.ss-calendar-day.is-selected').focus()
     selected_date = page.evaluate("document.querySelector('.ss-calendar-day.is-selected').dataset.date")
     page.keyboard.press('ArrowRight')
@@ -225,6 +229,52 @@ with sync_playwright() as playwright:
     page.locator('.ss-advanced-toggle').click()
     assert page.locator('.ss-fixed-notice').first.is_visible(), 'Fixed offset diagnostic should live in Advanced only'
     assert not errors, errors
+    # Now control (popover header): mirrors the native publish popover's reset.
+    # Frozen at 03:00 UTC on Dec 2 = 22:00 on Dec 1 in the website timezone, so
+    # the UTC day and the website day differ (this also pins the Today fix).
+    page.clock.set_fixed_time('2026-12-02T03:00:00Z')
+    page.set_content(html)
+    page.evaluate("window.postData={id:5,status:'publish',date:'2025-12-01T13:34:00',date_gmt:'2025-12-01T18:34:00Z'};window.edits={}")
+    toggle.click()
+    page.locator('.ss-native-shell').wait_for()
+    assert page.locator('.ss-dialog-header .ss-now').inner_text() == 'Now', 'Now control missing from the popover header'
+    page.locator('.ss-month-today').click()
+    assert page.locator('#ss-date').input_value() == '2026-12-01', 'Today button used the UTC calendar day instead of the website timezone'
+    # A UTC intent staged by an earlier Apply must be cleared in the same edit:
+    # kept, it makes WordPress reject the save as a date mismatch.
+    page.evaluate("window.edits.smart_schedule_utc_intent='2026-12-05T17:00:00Z'")
+    page.locator('.ss-dialog-header .ss-now').click()
+    page.locator('.ss-native-shell').wait_for(state='detached')
+    assert page.evaluate('window.edits.date') is None, 'Now did not stage the native null date'
+    assert page.evaluate("window.edits.smart_schedule_utc_intent") == '', 'Now left a staged UTC intent in place'
+    assert page.evaluate("window.formatCalls.some(c => c.now === '1')"), 'Now did not read the current time from the server clock'
+    assert page.evaluate("window.notices.some(n => n.level === 'info' && n.message.includes('reset to now'))"), 'Now did not prompt the editor to save'
+    assert toggle.evaluate('(node) => document.activeElement === node'), 'Focus did not restore after Now'
+    # Reopening before saving shows the present, not the superseded year-old date.
+    toggle.click()
+    page.locator('.ss-native-shell').wait_for()
+    page.wait_for_function("document.querySelector('.ss-apply') && !document.querySelector('.ss-apply').disabled")
+    assert (page.locator('#ss-date').input_value(), page.locator('#ss-hour').input_value(), page.locator('#ss-meridiem').input_value()) == ('2026-12-01', '10', 'PM'), 'Reopened picker did not open on the present after Now'
+    page.keyboard.press('Escape')
+    # Scheduled posts return to Immediately the same way.
+    page.set_content(html)
+    page.evaluate("window.postData={id:5,status:'future',date:'2026-12-20T12:30:00',date_gmt:'2026-12-20T17:30:00Z'};window.edits={}")
+    toggle.click()
+    page.locator('.ss-native-shell').wait_for()
+    page.locator('.ss-dialog-header .ss-now').click()
+    page.locator('.ss-native-shell').wait_for(state='detached')
+    assert page.evaluate('window.edits.date') is None
+    assert page.evaluate("window.notices.some(n => n.message.includes('publish immediately'))"), 'Scheduled post was not told it will publish immediately'
+    # If the current time cannot be fetched, Now reports it and keeps the picker open.
+    page.set_content(html)
+    page.evaluate("window.failRoutes={format:true};window.postData={id:5,status:'publish',date:'2025-12-01T13:34:00',date_gmt:'2025-12-01T18:34:00Z'};window.edits={}")
+    toggle.click()
+    page.locator('.ss-native-shell').wait_for()
+    page.locator('.ss-dialog-header .ss-now').click()
+    page.wait_for_function("document.querySelector('.ss-warning').textContent.includes('Simulated network failure')")
+    assert page.locator('.ss-native-shell').count() == 1, 'Now closed the picker although the reset failed'
+    assert page.locator('.ss-dialog-header .ss-now').is_enabled(), 'Now stayed disabled after a failure'
+    page.keyboard.press('Escape')
     browser.close()
-    print('PASS: Gutenberg native popup, compact/advanced widths, conversion, calendar keyboard nav, staged saves, save verification (match + mismatch), intent clearing, published date editing, future safeguards, lead-time floor, REST fallback, keyboard and mobile')
+    print('PASS: Gutenberg native popup, compact/advanced widths, conversion, calendar keyboard nav, staged saves, save verification (match + mismatch), intent clearing, published date editing, future safeguards, lead-time floor, REST fallback, Now reset (null date, stale-intent clear, reopen, scheduled, REST failure), keyboard and mobile')
     print('Screenshots: ' + str(artifacts))

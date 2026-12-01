@@ -1,10 +1,10 @@
-# Smart Schedule 1.2.0: Release verification
+# Smart Schedule 1.3.0: Release verification
 
 **Required before publishing on production:** Run these checks on a staging copy of your WordPress installation. The headless browser tests simulate the WordPress editor; the live integration test (`tests/test-integration.php`) exercises the real REST and cron-scheduling path on the installed site, but **timed end-to-end publication still needs the staging checklist below**.
 
 ## Staging acceptance checklist
 
-- [ ] Upgrade RC5 to `1.0.0`; confirm WordPress reports **Smart Schedule 1.0.0** as active and existing settings/favourites remain.
+- [ ] Upgrade from 1.2.0 to `1.3.0`; confirm WordPress reports **Smart Schedule 1.3.0** as active and existing settings/favourites remain.
 - [ ] Confirm **Settings → General → Timezone** matches the intended website timezone, preferably a named IANA region such as America/Toronto.
 - [ ] Open a new draft in Gutenberg: click the existing **Publish / Immediately** control. The compact Smart Schedule picker opens instead of the native picker and is approximately 340 px wide.
 - [ ] Confirm the picker opens in the website timezone for new **and** returning editors (even if a different timezone was used previously). Confirm returning editors retain their 12/24-hour clock preference and favourites. Choose another timezone, apply, close and reopen: the picker must be back on the website timezone.
@@ -17,11 +17,15 @@
 - [ ] Reschedule a future post, save, reload and confirm its new UTC timestamp persists. Check its cron event also changed.
 - [ ] Create a test post scheduled 3–5 minutes into the future, then confirm WP-Cron actually publishes it at the expected moment. Verify the public URL and log publication time.
 - [ ] Edit a **Published** post: Smart Schedule should open with its saved date; update to another past date, click **Apply date** and **Update**, then reload and confirm it persisted. A future date should be rejected without changing status.
+- [ ] **Now** in Gutenberg, on a published post dated in the past (for example last year): open the Publish date control and click **Now** in the picker header. The picker closes, a notice says the date was reset, and the Publish row reads **Immediately**. Click **Update**, reload, and confirm the publication date is the time you saved and the post is still published.
+- [ ] Schedule a post for later, then click **Now**: the button changes from **Schedule** to **Publish**, and saving publishes the post immediately. Reopen the picker before saving and confirm it shows the present time.
+- [ ] Apply a schedule with the picker, then click **Now** before saving. **Update** must succeed rather than report a date mismatch.
+- [ ] Classic Editor: on a published post, click **Now**. The Publish box shows the current date and time, and **Update** saves it.
 - [ ] Repeat on a Private post, and on News, Articles and Reviews custom post types with suitable REST settings.
 - [ ] Verify the Classic Editor Publish timestamp Edit link, native timestamp staging, Update, reload and resulting publish date.
 - [ ] Test the spring DST gap (Toronto: **2027-03-14 at 2:30 a.m.**, nonexistent) and fall DST overlap (**2027-11-07 at 1:30 a.m.**, choose first or second occurrence). Verify each permitted occurrence saves the correct UTC instant in Gutenberg.
 - [ ] Test invalid dates, missing times, keyboard Tab/Escape, outside click, narrow-screen scroll, and screen reader labels where available.
-- [ ] Calendar: click **Today**, then use arrow keys/Home/End/PageUp/PageDown to move between days and months.
+- [ ] Calendar: click **Today** and confirm it selects the current day in the website timezone (test in the evening, when the UTC date is already tomorrow), then use arrow keys/Home/End/PageUp/PageDown to move between days and months.
 - [ ] Simulate a REST outage when opening the picker (e.g. temporarily block `/wp-json/smart-schedule/v1/format`): it should initialize locally with an offline-preview notice, and Apply should still validate on the server.
 - [ ] Confirm a direct REST update of a published post with a future `smart_schedule_utc_intent` is rejected with `smart_schedule_published_future` (the integration test covers this automatically).
 - [ ] Disable the plugin: the native picker returns, and saved scheduled posts still publish normally.

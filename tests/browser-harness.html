@@ -43,7 +43,7 @@ window.wp={apiFetch:function(opts){
  const path=new URL(opts.path,'https://fake.test');let args=opts.method==='GET'?Object.fromEntries(path.searchParams):opts.data;
  const route=path.pathname.split('/').pop();
  if(window.failRoutes[route])return Promise.reject(new Error('Simulated network failure'));
- if(path.pathname.endsWith('/format'))return Promise.resolve(fromUtc(args.utc,args.timezone));
+ if(path.pathname.endsWith('/format')){window.formatCalls=window.formatCalls||[];window.formatCalls.push(args);return Promise.resolve(fromUtc(args.now?new Date().toISOString().slice(0,16)+':00Z':args.utc,args.timezone));}
  if(path.pathname.endsWith('/convert'))return Promise.resolve(fromUtc(toUTC(args.date,args.time,args.timezone),args.timezone));
  if(path.pathname.endsWith('/preferences'))return Promise.resolve({saved:true});
  return Promise.reject(new Error('Unknown route'));

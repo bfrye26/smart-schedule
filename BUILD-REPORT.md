@@ -1,7 +1,15 @@
-# Smart Schedule 1.2.0: QA report
+# Smart Schedule 1.3.0: QA report
 
-**Build date:** 2026-11-17  
-**Origin:** 1.1.0 audit-remediation release plus the website-timezone default change below.
+**Build date:** 2026-12-01  
+**Origin:** 1.2.0 plus the Now control below.
+
+**Origin:** 1.2.0 plus the Now control below.
+
+## 1.3.0 change
+
+The picker header gains a **Now** control in the position of the native publish popover's. It resets a post's date to the present: on a published post with any past date (for example a year ago) WordPress stamps the real save time when the editor clicks Update; on a scheduled or draft post it returns to Immediately. Gutenberg sends WordPress the same null-date edit as the native control and clears any UTC intent staged by an earlier Apply in the same edit (a stale intent is rejected as a date mismatch). Classic Editor fills the native timestamp fields with the current website time. The current time is read from the server clock through the new `now` flag on `/format`. The calendar Today button now selects the current day in the selected timezone instead of the UTC calendar day.
+
+Regression coverage added: Now on a published post (null date, stale-intent clear, notice, focus restore, reopen on the present), Now on a scheduled post, Now during a REST outage, the Today fix with the UTC day already rolled over, Classic Now, the null-date passthrough in the REST intent simulation, and live REST checks of `/format?now` and of the null-date reset on published, scheduled and draft posts. Both browser suites now freeze the browser clock on the build date: the scenario dates were pinned to November 2026 and the unmodified 1.2.0 suites failed once those dates had passed.
 
 ## 1.2.0 change
 
@@ -23,14 +31,14 @@ The "Time shown in" selector always opens in the website timezone; other timezon
 - **21/21** PHP timezone assertions, including new year-bound rejections.
 - PHP REST UTC-intent simulation: DST folds, date-mismatch guard, published/private backdating, draft past rejection, **published-future rejection for null/future/publish/private statuses, and explicit draft demotion allowed**.
 - PHP post-type and editor-preference simulations.
-- Chromium mocked Gutenberg: all 1.0.0 assertions plus **calendar Today/arrow keys, save verification (match + mismatch), native-edit intent clearing, lead-time floor, REST fallback with server-validated Apply**.
-- Chromium mocked Classic Editor: timestamp replacement, published date edit, **live post-status detection (stale page-load draft vs form publish)**.
-- **Live WordPress integration test: 16/16 assertions passed** against the actual install (PHP 8.3 with mysqli), including real REST scheduling, exact `post_date_gmt`, `publish_future_post` cron event creation, 409 mismatch, published-future guard, backdating, year-9999 rejection, and **both DST fold occurrences** saved with exact UTC. Temporary posts created and deleted automatically.
+- Chromium mocked Gutenberg: all 1.0.0 assertions plus **calendar Today/arrow keys, save verification (match + mismatch), native-edit intent clearing, lead-time floor, REST fallback with server-validated Apply**, plus **Now on a published post (null date staged, earlier UTC intent cleared in the same edit, notice, focus restore), reopen on the present, Now on a scheduled post, Now during a REST outage, and Today selecting the website-timezone day when the UTC day has already rolled over**.
+- Chromium mocked Classic Editor: timestamp replacement, published date edit, **live post-status detection (stale page-load draft vs form publish)**, and **Now filling the native timestamp fields with the current website time**.
+- **Live WordPress integration test: 28/28 assertions passed** against the actual install (PHP 8.3 with mysqli), including real REST scheduling, exact `post_date_gmt`, `publish_future_post` cron event creation, 409 mismatch, published-future guard, backdating, year-9999 rejection, **both DST fold occurrences** saved with exact UTC, the `/format?now` server clock (permission, minute precision, never in the future), and the native null-date **Now** reset on published, scheduled and draft posts, including the 409 rejection of a stale UTC intent. Temporary posts created and deleted automatically.
 
 ## Not verified here
 
 - Timed end-to-end publication (waiting for WP-Cron to fire at the scheduled moment).
-- Real Gutenberg/Classic admin DOM beyond the mocked harness (staging checklist in TESTING.md).
+- Real Gutenberg/Classic admin DOM beyond the mocked harness (staging checklist in TESTING.md). This includes the **Now** control, which was verified against the mocked harness and through live REST requests only.
 - Interactions with all installed editorial plugins or live custom post type configurations.
 - Accessibility verification with assistive technologies.
 - Translation accuracy (template generated; no translations bundled).
