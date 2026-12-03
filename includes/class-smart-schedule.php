@@ -20,7 +20,11 @@ final class Smart_Schedule {
         add_action( 'rest_api_init', array( __CLASS__, 'register_utc_intent' ) );
         add_action( 'enqueue_block_editor_assets', array( __CLASS__, 'block_assets' ) );
         add_action( 'admin_enqueue_scripts', array( __CLASS__, 'admin_assets' ) );
+        add_action( 'admin_post_smart_schedule_run_watchdog', array( __CLASS__, 'run_watchdog_now' ) );
+        add_action( 'add_option_' . self::OPTION, array( __CLASS__, 'settings_changed' ) );
+        add_action( 'update_option_' . self::OPTION, array( __CLASS__, 'settings_changed' ) );
         add_filter( 'plugin_action_links_' . plugin_basename( SMART_SCHEDULE_DIR . 'smart-schedule.php' ), array( __CLASS__, 'action_links' ) );
+        Smart_Schedule_Watchdog::init();
     }
 
     public static function load_textdomain() {
@@ -41,10 +45,16 @@ final class Smart_Schedule {
         // obsolete default_zone setting. Stored per-editor timezone prefs are
         // left in place but ignored (clock format and favourites still apply).
         // 1.3.0: adds the Now control; no data migration needed.
+        // 1.4.0: adds the missed-schedule watchdog (on by default through the
+        // defaults merge); register its cron event and drop the old diag cache.
         $opts = get_option( self::OPTION, array() );
         if ( is_array( $opts ) && array_key_exists( 'default_zone', $opts ) ) {
             unset( $opts['default_zone'] );
             update_option( self::OPTION, $opts );
+        }
+        delete_transient( 'smart_schedule_diag' );
+        if ( Smart_Schedule_Watchdog::enabled() ) {
+            Smart_Schedule_Watchdog::ensure_event();
         }
         update_option( 'smart_schedule_version', SMART_SCHEDULE_VERSION, false );
     }
@@ -57,6 +67,7 @@ final class Smart_Schedule {
             'show_utc'            => 1,
             'classic_enabled'     => 1,
             'all_post_types'      => 1,
+            'watchdog'            => 1,
             'lead_minutes'        => 2,
             'favorites'           => array( 'America/Toronto', 'America/Los_Angeles', 'Europe/London', 'Asia/Tokyo' ),
             'post_types'          => array( 'post', 'page' ),
@@ -93,7 +104,7 @@ final class Smart_Schedule {
             return $old;
         }
         $clean = $old;
-        foreach ( array( 'enabled', 'remember_editor', 'show_utc', 'classic_enabled', 'all_post_types' ) as $key ) {
+        foreach ( array( 'enabled', 'remember_editor', 'show_utc', 'classic_enabled', 'all_post_types', 'watchdog' ) as $key ) {
             $clean[ $key ] = empty( $input[ $key ] ) ? 0 : 1;
         }
         $clean['default_clock'] = isset( $input['default_clock'] ) && '24' === (string) $input['default_clock'] ? '24' : '12';
@@ -117,6 +128,33 @@ final class Smart_Schedule {
         ) );
     }
 
+    /** Settings saved: add or remove the watchdog cron event to match. */
+    public static function settings_changed() {
+        if ( Smart_Schedule_Watchdog::enabled() ) {
+            Smart_Schedule_Watchdog::ensure_event();
+        } else {
+            Smart_Schedule_Watchdog::unschedule();
+        }
+    }
+
+    public static function run_watchdog_now() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( esc_html__( 'You are not allowed to do this.', 'smart-schedule' ), 403 );
+        }
+        check_admin_referer( 'smart_schedule_run_watchdog' );
+        $result = Smart_Schedule_Watchdog::run( 'manual' );
+        $args = false === $result
+            ? array( 'ss_watchdog' => 'busy' )
+            : array(
+                'ss_watchdog'  => 'done',
+                'ss_published' => count( $result['published'] ),
+                'ss_repaired'  => count( $result['rescheduled'] ),
+                'ss_failed'    => count( $result['failed'] ),
+            );
+        wp_safe_redirect( add_query_arg( $args, admin_url( 'options-general.php?page=smart-schedule' ) ) );
+        exit;
+    }
+
     public static function menu() {
         add_options_page( 'Smart Schedule', 'Smart Schedule', 'manage_options', 'smart-schedule', array( __CLASS__, 'settings_page' ) );
     }
@@ -134,22 +172,11 @@ final class Smart_Schedule {
         $site = wp_timezone();
         $zone_now = ( new DateTimeImmutable( 'now', $site ) )->format( 'Y-m-d H:i:s T P' );
         $cron = defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ? __( 'Disabled internally (external cron recommended)', 'smart-schedule' ) : __( 'WordPress page-load cron enabled', 'smart-schedule' );
-        // Cache the scheduled-post lookup briefly so the settings page does not
-        // run a get_posts query on every load; current-time rows stay live.
-        $diag = get_transient( 'smart_schedule_diag' );
-        if ( ! is_array( $diag ) ) {
-            $future_ids = get_posts( array( 'post_status' => 'future', 'post_type' => 'any', 'posts_per_page' => 1, 'orderby' => 'date', 'order' => 'ASC', 'fields' => 'ids', 'suppress_filters' => true ) );
-            $diag = array(
-                'post_id'      => $future_ids ? (int) $future_ids[0] : 0,
-                'next_publish' => $future_ids ? wp_next_scheduled( 'publish_future_post', array( (int) $future_ids[0] ) ) : false,
-            );
-            set_transient( 'smart_schedule_diag', $diag, MINUTE_IN_SECONDS );
-        }
-        $future_ids = $diag['post_id'] ? array( $diag['post_id'] ) : array();
-        $next_publish = $diag['next_publish'];
+        $report = Smart_Schedule_Watchdog::report();
         ?>
         <div class="wrap ss-admin">
             <h1><?php esc_html_e( 'Smart Schedule', 'smart-schedule' ); ?></h1>
+            <?php self::watchdog_notice(); ?>
             <p><?php esc_html_e( 'Timezone-aware scheduling through WordPress. Existing scheduled posts continue to use WordPress core.', 'smart-schedule' ); ?></p>
             <form method="post" action="options.php">
                 <?php settings_fields( 'smart_schedule_group' ); ?>
@@ -166,6 +193,8 @@ final class Smart_Schedule {
                     <label class="ss-admin-check"><input type="checkbox" name="<?php echo esc_attr( self::OPTION ); ?>[remember_editor]" value="1" <?php checked( $s['remember_editor'] ); ?> /> <?php esc_html_e( "Remember each editor's clock format and favourite timezones", 'smart-schedule' ); ?></label>
                     <label class="ss-admin-check"><input type="checkbox" name="<?php echo esc_attr( self::OPTION ); ?>[show_utc]" value="1" <?php checked( $s['show_utc'] ); ?> /> <?php esc_html_e( 'Show UTC conversion', 'smart-schedule' ); ?></label>
                     <label class="ss-admin-check"><input type="checkbox" name="<?php echo esc_attr( self::OPTION ); ?>[classic_enabled]" value="1" <?php checked( $s['classic_enabled'] ); ?> /> <?php esc_html_e( 'Enable Classic Editor integration', 'smart-schedule' ); ?></label>
+                    <label class="ss-admin-check"><input type="checkbox" name="<?php echo esc_attr( self::OPTION ); ?>[watchdog]" value="1" <?php checked( $s['watchdog'] ); ?> /> <?php esc_html_e( 'Publish missed scheduled posts and repair lost publishing cron events', 'smart-schedule' ); ?></label>
+                    <p class="description"><?php esc_html_e( 'Recommended. Covers every post type, including posts scheduled without this picker. Uses WordPress core publishing, checked every five minutes and on normal page loads when a post is due.', 'smart-schedule' ); ?></p>
                     <div class="ss-admin-field"><label for="ss-lead"><?php esc_html_e( 'Minimum scheduling lead time (minutes)', 'smart-schedule' ); ?></label>
                         <input type="number" id="ss-lead" min="0" max="60" name="<?php echo esc_attr( self::OPTION ); ?>[lead_minutes]" value="<?php echo esc_attr( $s['lead_minutes'] ); ?>" />
                         <p class="description"><?php esc_html_e( 'Defaults to two minutes. This avoids accidentally choosing a timestamp at or immediately before the current moment.', 'smart-schedule' ); ?></p>
@@ -195,13 +224,78 @@ final class Smart_Schedule {
                     <tr><th><?php esc_html_e( 'PHP/server default timezone', 'smart-schedule' ); ?></th><td><code><?php echo esc_html( date_default_timezone_get() ); ?></code></td></tr>
                     <tr><th><?php esc_html_e( 'Current UTC', 'smart-schedule' ); ?></th><td><?php echo esc_html( gmdate( 'Y-m-d H:i:s' ) ); ?> UTC</td></tr>
                     <tr><th><?php esc_html_e( 'WP-Cron', 'smart-schedule' ); ?></th><td><?php echo esc_html( $cron ); ?></td></tr>
-                    <tr><th><?php esc_html_e( 'Example scheduled post cron event', 'smart-schedule' ); ?></th><td><?php echo $next_publish ? esc_html( gmdate( 'Y-m-d H:i:s', $next_publish ) . ' UTC for post #' . $future_ids[0] ) : esc_html( $future_ids ? __( 'No publish_future_post cron event found for the earliest scheduled post. Check WP-Cron.', 'smart-schedule' ) : __( 'No scheduled posts found.', 'smart-schedule' ) ); ?></td></tr>
+                    <tr><th><?php esc_html_e( 'WP-Cron backlog', 'smart-schedule' ); ?></th><td><?php
+                        if ( $report['cron_lag'] > 10 * MINUTE_IN_SECONDS ) {
+                            /* translators: %d: minutes */
+                            echo '<strong>' . esc_html( sprintf( __( 'The oldest pending cron event is %d minutes late. WP-Cron does not appear to be running; scheduled posts depend on the watchdog fallback until it is fixed.', 'smart-schedule' ), (int) floor( $report['cron_lag'] / 60 ) ) ) . '</strong>';
+                        } else {
+                            esc_html_e( 'Running normally (no cron event more than 10 minutes late).', 'smart-schedule' );
+                        }
+                    ?></td></tr>
+                    <tr><th><?php esc_html_e( 'Missed scheduled posts', 'smart-schedule' ); ?></th><td><?php echo esc_html( self::id_summary( $report['overdue'], __( 'None.', 'smart-schedule' ) ) ); ?><?php if ( $report['stale'] ) : ?><br /><?php /* translators: 1: hours, 2: post IDs */ echo esc_html( sprintf( __( 'Missed by more than %1$d hours (not published automatically; use Run check now): %2$s', 'smart-schedule' ), (int) round( $report['max_overdue'] / HOUR_IN_SECONDS ), self::id_summary( $report['stale'], '' ) ) ); ?><?php endif; ?></td></tr>
+                    <tr><th><?php esc_html_e( 'Scheduled posts without a publishing cron event', 'smart-schedule' ); ?></th><td><?php echo esc_html( self::id_summary( $report['missing'], __( 'None. Every upcoming scheduled post has its event.', 'smart-schedule' ) ) ); ?></td></tr>
+                    <tr><th><?php esc_html_e( 'Watchdog', 'smart-schedule' ); ?></th><td><?php
+                        if ( ! $report['enabled'] ) {
+                            esc_html_e( 'Disabled.', 'smart-schedule' );
+                        } else {
+                            /* translators: 1: last run time, 2: how it ran, 3: next cron run */
+                            echo esc_html( sprintf( __( 'Last check: %1$s (%2$s). Next cron check: %3$s.', 'smart-schedule' ),
+                                $report['last_run'] ? gmdate( 'Y-m-d H:i:s', $report['last_run'] ) . ' UTC' : __( 'never', 'smart-schedule' ),
+                                $report['last_source'] ? $report['last_source'] : '-',
+                                $report['next_event'] ? gmdate( 'Y-m-d H:i:s', $report['next_event'] ) . ' UTC' : __( 'not scheduled', 'smart-schedule' )
+                            ) );
+                        }
+                    ?></td></tr>
                     <tr><th><?php esc_html_e( 'Timezone database', 'smart-schedule' ); ?></th><td><?php echo esc_html( function_exists( 'timezone_version_get' ) ? timezone_version_get() : __( 'Unavailable', 'smart-schedule' ) ); ?></td></tr>
                 </tbody></table>
-                <p class="description"><?php esc_html_e( 'WordPress owns the publishing cron. If WP-Cron is disabled, confirm your server calls wp-cron.php or WP-CLI on a schedule.', 'smart-schedule' ); ?></p>
+                <p class="description"><?php esc_html_e( 'WordPress owns the publishing cron. If WP-Cron is disabled, confirm your server calls wp-cron.php or WP-CLI on a schedule. With full-page caching, page-load cron rarely runs: a real server cron is strongly recommended.', 'smart-schedule' ); ?></p>
+                <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+                    <input type="hidden" name="action" value="smart_schedule_run_watchdog" />
+                    <?php wp_nonce_field( 'smart_schedule_run_watchdog' ); ?>
+                    <?php submit_button( __( 'Run check now', 'smart-schedule' ), 'secondary', 'submit', false ); ?>
+                    <span class="description"><?php esc_html_e( 'Publishes every missed scheduled post now, whatever its age, and restores missing publishing events.', 'smart-schedule' ); ?></span>
+                </form>
+                <?php if ( $report['log'] ) : ?>
+                    <h3><?php esc_html_e( 'Recent repairs', 'smart-schedule' ); ?></h3>
+                    <table class="widefat striped"><thead><tr><th><?php esc_html_e( 'Time (UTC)', 'smart-schedule' ); ?></th><th><?php esc_html_e( 'Source', 'smart-schedule' ); ?></th><th><?php esc_html_e( 'Published', 'smart-schedule' ); ?></th><th><?php esc_html_e( 'Event restored', 'smart-schedule' ); ?></th><th><?php esc_html_e( 'Failed', 'smart-schedule' ); ?></th></tr></thead><tbody>
+                    <?php foreach ( $report['log'] as $entry ) : ?>
+                        <tr><td><?php echo esc_html( gmdate( 'Y-m-d H:i:s', (int) $entry['time'] ) ); ?></td><td><?php echo esc_html( $entry['source'] ); ?></td><td><?php echo esc_html( self::id_summary( $entry['published'], '-' ) ); ?></td><td><?php echo esc_html( self::id_summary( $entry['rescheduled'], '-' ) ); ?></td><td><?php echo esc_html( self::id_summary( $entry['failed'], '-' ) ); ?></td></tr>
+                    <?php endforeach; ?>
+                    </tbody></table>
+                <?php endif; ?>
             </div>
         </div>
         <?php
+    }
+
+    /** "#12, #34 (+3 more)" for a list of post IDs. */
+    private static function id_summary( $ids, $empty ) {
+        $ids = array_map( 'intval', (array) $ids );
+        if ( ! $ids ) {
+            return $empty;
+        }
+        $shown = array_map( function ( $id ) { return '#' . $id; }, array_slice( $ids, 0, 10 ) );
+        $more  = count( $ids ) - count( $shown );
+        /* translators: %d: number of further posts */
+        return implode( ', ', $shown ) . ( $more > 0 ? ' ' . sprintf( __( '(+%d more)', 'smart-schedule' ), $more ) : '' );
+    }
+
+    private static function watchdog_notice() {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- display only.
+        if ( empty( $_GET['ss_watchdog'] ) ) {
+            return;
+        }
+        if ( 'busy' === $_GET['ss_watchdog'] ) {
+            echo '<div class="notice notice-warning"><p>' . esc_html__( 'A schedule check is already running. Try again in a minute.', 'smart-schedule' ) . '</p></div>';
+            return;
+        }
+        $published = isset( $_GET['ss_published'] ) ? absint( $_GET['ss_published'] ) : 0;
+        $repaired  = isset( $_GET['ss_repaired'] ) ? absint( $_GET['ss_repaired'] ) : 0;
+        $failed    = isset( $_GET['ss_failed'] ) ? absint( $_GET['ss_failed'] ) : 0;
+        // phpcs:enable
+        /* translators: 1: posts published, 2: events restored, 3: failures */
+        $text = sprintf( __( 'Schedule check complete: %1$d missed post(s) published, %2$d publishing event(s) restored, %3$d failure(s).', 'smart-schedule' ), $published, $repaired, $failed );
+        echo '<div class="notice ' . ( $failed ? 'notice-error' : 'notice-success' ) . ' is-dismissible"><p>' . esc_html( $text ) . '</p></div>';
     }
 
     public static function prefs() {

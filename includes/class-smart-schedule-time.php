@@ -16,9 +16,14 @@ final class Smart_Schedule_Time {
         }
         $name = trim( $name );
         // Accept canonical geographic identifiers, UTC and the site's own fixed offset only.
-        $allowed = DateTimeZone::listIdentifiers( DateTimeZone::ALL_WITH_BC );
-        $site    = wp_timezone()->getName();
-        if ( 'UTC' !== $name && ! in_array( $name, $allowed, true ) && $name !== $site ) {
+        // The identifier list (~600 names) is built once per request as a hash set;
+        // zone() runs for every conversion and every favourite validated.
+        static $allowed = null;
+        if ( null === $allowed ) {
+            $allowed = array_flip( DateTimeZone::listIdentifiers( DateTimeZone::ALL_WITH_BC ) );
+        }
+        $site = wp_timezone()->getName();
+        if ( 'UTC' !== $name && ! isset( $allowed[ $name ] ) && $name !== $site ) {
             return new WP_Error( 'invalid_timezone', __( 'That timezone is not available on this server.', 'smart-schedule' ) );
         }
         try {

@@ -1,8 +1,8 @@
 # Smart Schedule for WordPress
 
-**Version:** 1.3.0  
+**Version:** 1.4.0  
 **Requirements:** WordPress 6.6+; PHP 7.4+; JavaScript enabled.  
-**Status:** 1.3.0 release. Unit, mocked-editor, and **live WordPress REST/cron integration tests pass** on the development install. Timed end-to-end publication (waiting for WP-Cron to fire) and assistive-technology checks remain staging acceptance items.
+**Status:** 1.4.0 release. Unit, mocked-editor, **live WordPress REST/cron integration** and **live watchdog tests pass** on the development install. Timed end-to-end publication (waiting for WP-Cron to fire) and assistive-technology checks remain staging acceptance items.
 
 ## What it does
 
@@ -14,12 +14,12 @@ The calendar includes a **Today** button and full arrow-key navigation (Left/Rig
 
 The selected date/time and timezone are validated on the WordPress server, including nonexistent daylight-saving times, repeated local times, half-hour and quarter-hour offsets and fixed-offset site timezones. The site-local date and corresponding UTC instant are staged in the editor; users still click WordPress **Schedule** or **Update** to save.
 
-Smart Schedule does **not** replace WP-Cron or implement a separate post-publishing queue.
+Smart Schedule does **not** replace WP-Cron or implement a separate post-publishing queue. Its **missed-schedule watchdog** (on by default) catches the cases where WP-Cron loses or never fires a post's publishing event: it publishes overdue scheduled posts through WordPress core, restores missing publishing events, and runs from both its own cron event and a throttled page-load fallback. Posts missed by more than 48 hours are listed for review rather than published automatically (filter: `smart_schedule_watchdog_max_overdue`).
 
 ## Installation or upgrade
 
 1. Back up the WordPress database and install on **staging** first.
-2. Go to **Plugins → Add New Plugin → Upload Plugin** and upload `smart-schedule-1.3.0.zip`. Select **Replace current with uploaded** if prompted.
+2. Go to **Plugins → Add New Plugin → Upload Plugin** and upload `smart-schedule-1.4.0.zip`. Select **Replace current with uploaded** if prompted.
 3. Open **Settings → Smart Schedule**. Confirm the website timezone, clock format and the **Enable on all compatible post types** option. These settings preserve preferences from earlier RC versions.
 4. Open a draft, future/scheduled post or published article. Click its existing **Publish / Immediately / date** control in the Post sidebar.
 5. Enter the date and time. **Time shown in** means “Which timezone should this date and clock time represent?” **Website time** means no conversion is necessary. Choosing another city previews the WordPress website-local equivalent.
@@ -64,6 +64,8 @@ A scheduled article's actual publication time still depends on functioning WP-Cr
 - `assets/classic.js`: Classic Editor timestamp integration
 - `includes/class-smart-schedule-time.php`: strict timezone and DST conversion engine
 - `includes/class-smart-schedule.php`: settings, REST endpoints, permissions and diagnostics
+- `includes/class-smart-schedule-watchdog.php`: missed-schedule watchdog (publishes overdue posts, repairs publishing cron events)
+- `tests/test-watchdog.php`: live WordPress watchdog test (CLI, self-cleaning)
 - `languages/smart-schedule.pot`: translation template (regenerate with `php tests/make-pot.php`)
 - `tests/test-integration.php`: live WordPress REST/cron integration test (CLI, self-cleaning)
 - `TESTING.md`: post-install testing instructions and automated commands

@@ -1,9 +1,22 @@
-# Smart Schedule 1.3.0: QA report
+# Smart Schedule 1.4.0: QA report
 
-**Build date:** 2026-12-01  
-**Origin:** 1.2.0 plus the Now control below.
+**Build date:** 2026-12-03  
+**Origin:** 1.3.0 plus the missed-schedule watchdog below.
 
-**Origin:** 1.2.0 plus the Now control below.
+## 1.4.0 change
+
+Reliability release. A new watchdog publishes scheduled posts whose `publish_future_post` cron event was lost or never fired (through core's `check_and_publish_future_post()`, after a 60-second grace period), restores missing or late publishing events, and prunes empty cron-array slots. It runs from its own five-minute cron event and from a throttled shutdown fallback, behind an atomic database lock. Posts missed by more than 48 hours are held for a manual **Run check now**. Diagnostics were rebuilt around it (cron backlog, missed posts, posts without events, repair log). Gutenberg now warns instead of reporting a verified save when a future date is saved with **Save draft**. The timezone allowlist lookup is now a per-request hash set.
+
+Verified in this environment (Laragon, PHP 8.3 with mysqli):
+
+- PHP syntax checks on all plugin files; JavaScript syntax checks on all three scripts.
+- **21/21** timezone assertions; REST intent, post-type and preference simulations.
+- Both Chromium mocked-editor suites, including the new draft-save warning assertion.
+- **28/28** live WordPress integration assertions (unchanged).
+- **24/24** new live watchdog assertions (`tests/test-watchdog.php`): lost event restored at the exact post time, late event corrected, post missed by five minutes published with its scheduled date kept, post missed by three days held back then published by a manual run, idempotent rerun, lock refusal and expired-lock takeover, lock release, next check pulled forward by a new schedule, empty cron slot pruning, recurring event registered.
+- Settings page rendered through PHP with no errors from plugin code.
+
+Not verified here: the watchdog acting on a real production backlog, and the shutdown fallback under live traffic with full-page caching.
 
 ## 1.3.0 change
 

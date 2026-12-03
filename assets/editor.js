@@ -148,7 +148,14 @@
             lastSaving = false;
             var saved = utcString(store.getCurrentPostAttribute('date_gmt'));
             if (saved && pending && Date.parse(saved) === Date.parse(pending.utc)) {
-                notice('success', __('Publication date saved and UTC time verified.', 'smart-schedule'));
+                var savedStatus = store.getCurrentPostAttribute('status');
+                // A future date saved with Save draft is not a schedule: nothing
+                // publishes it. Say so instead of reporting a verified success.
+                if ((savedStatus === 'draft' || savedStatus === 'pending' || savedStatus === 'auto-draft') && Date.parse(saved) > Date.now()) {
+                    notice('warning', __('Date saved, but this post is still a draft and is NOT scheduled. Click Schedule to schedule it.', 'smart-schedule'));
+                } else {
+                    notice('success', __('Publication date saved and UTC time verified.', 'smart-schedule'));
+                }
                 pending = null;
                 awaitingSave = false;
                 // REST's nonpersistent field reads back as empty on the next response.

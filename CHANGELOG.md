@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.4.0 (2026-12-03)
+
+Reliability release: scheduled posts no longer stay stuck in "Missed schedule".
+
+- **New missed-schedule watchdog** (Settings → Smart Schedule, on by default). WordPress publishes a scheduled post when its single `publish_future_post` cron event fires; that event can be lost (concurrent writes to the shared `cron` option, plugins rewriting it) or never fire (page-load cron disabled, full-page caching). The watchdog:
+  - publishes scheduled posts whose time has passed, through core's `check_and_publish_future_post()`, after a 60-second grace period that leaves core cron the first chance;
+  - restores missing `publish_future_post` events, and moves events registered later than the post date;
+  - removes empty timestamp slots from the cron array. Code that writes the array directly can leave them, and an old empty slot makes every page load try to spawn wp-cron;
+  - runs from its own five-minute cron event **and** from a throttled shutdown fallback, so it still works when WP-Cron itself is broken. The fallback reads one autoloaded option per request and does no queries until a post is actually due;
+  - takes an atomic database lock so two requests never publish the same post, which would fire publish hooks (social sharing, notifications) twice;
+  - covers every post type, including posts scheduled outside this picker;
+  - does not auto-publish posts missed by more than 48 hours (filter `smart_schedule_watchdog_max_overdue`), so turning it on never publishes a long-forgotten post. These posts are listed in diagnostics instead.
+- **Diagnostics rebuilt:** WP-Cron backlog (detects a cron that is not running), missed scheduled posts, scheduled posts without a publishing event, last and next watchdog run, recent repairs log, and a **Run check now** button. The old one-row check (earliest scheduled post only) and its transient are gone.
+- **Gutenberg:** saving a staged future date with **Save draft** used to report "Publication date saved and UTC time verified", which read as if the post were scheduled. It now warns that the post is still a draft and NOT scheduled.
+- Performance: the timezone allowlist is built once per request as a hash set instead of a ~600-item linear search on every conversion.
+- Deactivation removes the watchdog event; uninstall removes its options.
+- Tests: new live `tests/test-watchdog.php` (24 assertions: lost event, late event, missed post, long-missed post held back, idempotent rerun, lock contention and takeover, manual run, check pulled forward by a new schedule, empty cron slot pruning) and a browser assertion for the draft-save warning.
+
 ## 1.3.0 (2026-12-01)
 
 - **New "Now" control in the picker header**, in the same place as the native WordPress publish popover. It resets a post's date to the present: a published post with any past date (for example a year ago) takes the current time when you click **Update**, and a scheduled or draft post returns to **Immediately** so it publishes as soon as you save.

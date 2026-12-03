@@ -1,10 +1,12 @@
-# Smart Schedule 1.3.0: Release verification
+# Smart Schedule 1.4.0: Release verification
 
 **Required before publishing on production:** Run these checks on a staging copy of your WordPress installation. The headless browser tests simulate the WordPress editor; the live integration test (`tests/test-integration.php`) exercises the real REST and cron-scheduling path on the installed site, but **timed end-to-end publication still needs the staging checklist below**.
 
 ## Staging acceptance checklist
 
-- [ ] Upgrade from 1.2.0 to `1.3.0`; confirm WordPress reports **Smart Schedule 1.3.0** as active and existing settings/favourites remain.
+- [ ] Upgrade from 1.3.0 to `1.4.0`; confirm WordPress reports **Smart Schedule 1.4.0** as active and existing settings/favourites remain.
+- [ ] Open **Settings → Smart Schedule**: confirm **Publish missed scheduled posts and repair lost publishing cron events** is checked, the diagnostics show a **Next cron check**, and **Run check now** completes with a notice.
+- [ ] Schedule a test post, delete its `publish_future_post` event (for example with WP Crontrol), and confirm diagnostics list it as missing its event, then that the watchdog restores it within five minutes.
 - [ ] Confirm **Settings → General → Timezone** matches the intended website timezone, preferably a named IANA region such as America/Toronto.
 - [ ] Open a new draft in Gutenberg: click the existing **Publish / Immediately** control. The compact Smart Schedule picker opens instead of the native picker and is approximately 340 px wide.
 - [ ] Confirm the picker opens in the website timezone for new **and** returning editors (even if a different timezone was used previously). Confirm returning editors retain their 12/24-hour clock preference and favourites. Choose another timezone, apply, close and reopen: the picker must be back on the website timezone.
@@ -61,6 +63,14 @@ php tests/test-integration.php
 - Creates temporary posts titled `[Smart Schedule Test] …` and deletes them in a `finally` block, even on failure. It does not wait for or trigger actual publication.
 - Requires a PHP binary with the `mysqli` extension. On Laragon, the system `php` may lack it — use the PHP build shipped with Laragon, e.g. `C:\laragon\bin\php\php-8.3.30-Win32-vs16-x64\php.exe tests/test-integration.php`.
 - Skips with a message (exit 0) when WordPress or the plugin is not present/active.
+
+### Live watchdog test
+
+```bash
+php tests/test-watchdog.php
+```
+
+- Simulates a lost publishing event, a late event, a post missed by five minutes and one missed by three days, then checks the watchdog repairs them correctly (the three-day one only on a manual run). Also checks idempotency, the run lock, and empty cron-slot pruning. Creates and deletes its own posts. Use the Laragon PHP build, as for the integration test.
 
 ### Translation template
 

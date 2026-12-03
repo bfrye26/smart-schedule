@@ -113,6 +113,19 @@ with sync_playwright() as playwright:
     page.evaluate('window.simulateSave()')
     page.wait_for_function("window.notices.some(n => n.level === 'success')")
     assert page.evaluate("window.notices.some(n => n.message.includes('verified'))"), 'Successful save was not verified'
+    # A future date saved with Save draft is not a schedule: warn, never "verified".
+    page.evaluate("window.postData.status='draft'")
+    toggle.click()
+    page.locator('.ss-native-shell').wait_for()
+    page.wait_for_function("!document.querySelector('.ss-apply').disabled")
+    page.locator('.ss-apply').click()
+    page.locator('.ss-native-shell').wait_for(state='detached')
+    page.evaluate('window.notices = []')
+    page.evaluate('window.simulateSave()')
+    page.wait_for_function("window.notices.some(n => n.level === 'warning')")
+    assert page.evaluate("window.notices.some(n => n.message.includes('NOT scheduled'))"), 'Draft save with a future date did not warn'
+    assert not page.evaluate("window.notices.some(n => n.level === 'success')"), 'Draft save must not report a verified schedule'
+    page.evaluate("window.postData.status='future'")
     # Staging again, then saving a DIFFERENT date_gmt must raise the warning.
     toggle.click()
     page.locator('.ss-native-shell').wait_for()
