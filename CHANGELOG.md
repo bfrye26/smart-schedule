@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.0 (2026-12-04)
+
+- **Backdating for every post.** Past dates were only accepted on posts that were already published; drafts and scheduled posts were refused both in the picker and on the server. Now any post can take a past date, as in core WordPress:
+  - a draft keeps the date and goes live with it on **Publish** (or keeps it with **Save draft**);
+  - a scheduled post publishes immediately with the earlier date when saved;
+  - a new, never-saved post can be published with a past date.
+- The picker shows a note explaining what the backdate will do for the post's status, and the editor notice after **Apply** says the same.
+- The only times still refused are those between now and the minimum lead time: too close to schedule reliably, and not a backdate. The error message now says so.
+- A draft whose date was set on purpose (including a saved backdate) reopens on that date instead of jumping to the next quarter-hour slot. Undated drafts still start on the next slot. Uses `isEditedPostDateFloating` in Gutenberg and the stored GMT date in Classic Editor.
+- The published-post safeguard is unchanged: a live post still cannot be moved to a future date without returning it to draft.
+- Tests: unit cases for draft, scheduled, new-post and unpublish-to-draft backdating plus the lead-window rejection; browser cases for the draft and scheduled-post backdate notes, staging, and reopening a saved backdate; seven new live REST assertions (35 in total).
+
 ## 1.4.0 (2026-12-03)
 
 Reliability release: scheduled posts no longer stay stuck in "Missed schedule".

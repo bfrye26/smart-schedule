@@ -197,6 +197,39 @@ with sync_playwright() as playwright:
     displayed = page.locator('#ss-date').input_value()
     assert displayed != '2026-09-04', 'An old draft date was retained in the initial scheduler'
     assert not page.locator('.ss-warning').is_visible(), 'New draft should not open with a past-time warning'
+    # Backdating a draft: a past date is allowed, explained, and staged with its exact UTC.
+    page.locator('#ss-year').fill('2025')
+    page.locator('#ss-year').dispatch_event('change')
+    page.wait_for_function("document.querySelector('#ss-date').value.startsWith('2025-') && !document.querySelector('.ss-apply').disabled && !document.querySelector('.ss-note').hidden")
+    assert 'Backdated' in page.locator('.ss-note').text_content(), 'Draft backdate note missing'
+    assert not page.locator('.ss-warning').is_visible(), 'Backdating a draft must not show a warning'
+    backdate = page.locator('#ss-date').input_value()
+    page.evaluate('window.notices = []')
+    page.locator('.ss-apply').click()
+    page.locator('.ss-native-shell').wait_for(state='detached')
+    assert page.evaluate('window.edits.date').startswith(backdate), 'Draft backdate was not staged'
+    assert page.evaluate("window.edits.smart_schedule_utc_intent.startsWith('2025-') && window.edits.smart_schedule_utc_intent.endsWith('Z')"), 'Draft backdate UTC intent missing'
+    assert page.evaluate("window.notices.some(n => n.message.includes('Backdate staged'))"), 'Backdate staged notice missing'
+    # After saving, the draft's date is no longer floating: reopening keeps the backdate.
+    page.evaluate('window.simulateSave()')
+    page.wait_for_function("window.edits && !window.edits.date && window.postData.date_gmt.startsWith('2025-')")
+    page.evaluate('window.dateSet = true')
+    toggle.click()
+    page.locator('.ss-native-shell').wait_for()
+    page.wait_for_function("document.querySelector('#ss-date').value !== ''")
+    assert page.locator('#ss-date').input_value() == backdate, 'A saved draft backdate was replaced on reopen'
+    page.locator('.ss-close').click()
+    page.evaluate('window.dateSet = false')
+    # Backdating a scheduled post is allowed and says it will publish on save.
+    page.set_content(html)
+    page.evaluate("window.postData={id:5,status:'future',date:'2026-12-20T12:30:00',date_gmt:'2026-12-20T17:30:00Z'};window.edits={}")
+    toggle.click()
+    page.locator('.ss-native-shell').wait_for()
+    page.wait_for_function("document.querySelector('#ss-year').value === '2026'")
+    page.locator('#ss-year').fill('2025')
+    page.locator('#ss-year').dispatch_event('change')
+    page.wait_for_function("!document.querySelector('.ss-apply').disabled && !document.querySelector('.ss-note').hidden")
+    assert 'publish immediately' in page.locator('.ss-note').text_content(), 'Scheduled-post backdate note missing'
     page.locator('.ss-close').click()
     # With lead_minutes=0 a stored date one minute out is eligible and must be kept.
     page.set_content(html)

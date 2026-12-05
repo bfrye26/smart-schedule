@@ -73,6 +73,9 @@
             postId:info.postId || 0,
             status:liveStatus(),
             utc:pendingUTC || info.dateGmt || '',
+            // Classic only passes dateGmt when the post has a real (non-floating)
+            // date, so a stored draft date, including a backdate, reopens as is.
+            floating:!(pendingUTC || info.dateGmt),
             onClose:function () { active = null; },
             onApply:applySchedule,
             // Now fills the native timestamp fields with the server's current

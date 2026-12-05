@@ -52,7 +52,9 @@ window.wp={apiFetch:function(opts){
    getCurrentPostId:()=>window.postData.id,
    getEditedPostAttribute:(prop)=>window.edits[prop] === undefined?window.postData[prop]:window.edits[prop],
    getCurrentPostAttribute:(prop)=>window.postData[prop],
-   isSavingPost:()=>window.saveState.saving,isAutosavingPost:()=>window.saveState.autosaving
+   isSavingPost:()=>window.saveState.saving,isAutosavingPost:()=>window.saveState.autosaving,
+   // Mirrors core/editor: a draft date is floating unless it was set on purpose.
+   isEditedPostDateFloating:()=>['draft','auto-draft','pending'].indexOf(window.postData.status)>=0 && window.dateSet!==true
  };},
  dispatch:function(name){if(name==='core/notices')return {createNotice:(level,message)=>window.notices.push({level,message})};if(name==='core/editor')return {editPost:(updates)=>{Object.assign(window.edits,updates);window.subscribers.forEach(f=>f());}};return null;},
  subscribe:function(callback){window.subscribers.push(callback);return function(){window.subscribers=window.subscribers.filter(f=>f!==callback);};}

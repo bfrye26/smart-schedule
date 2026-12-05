@@ -8,7 +8,7 @@ function __( $text, $domain = null ) { return $text; }
 function wp_timezone() { return new DateTimeZone('America/Toronto'); }
 function get_option($key,$default=null) { return $key === 'smart_schedule_settings' ? array('lead_minutes'=>2) : $default; }
 function absint($n) { return abs((int)$n); }
-function get_post($id) { return $id === 52 ? (object)array('post_status'=>'publish') : ($id === 53 ? (object)array('post_status'=>'private') : null); }
+function get_post($id) { $map = array(52=>'publish', 53=>'private', 54=>'draft', 55=>'future'); return isset($map[$id]) ? (object)array('post_status'=>$map[$id]) : null; }
 class Fake_Request {private $v;public function __construct($v){$this->v=$v;}public function get_param($k){return $this->v[$k]??null;}}
 require dirname(__DIR__) . '/includes/class-smart-schedule-time.php';
 require dirname(__DIR__) . '/includes/class-smart-schedule.php';
@@ -26,9 +26,20 @@ if (is_wp_error($past) || $past->post_date_gmt !== '2026-09-04 17:34:00') { fwri
 $past_private=Smart_Schedule::apply_utc_intent(clone $source, new Fake_Request(array('id'=>53,'date'=>'2026-09-04T13:34:00','smart_schedule_utc_intent'=>$past_time)));
 if (is_wp_error($past_private)) { fwrite(STDERR,"FAIL: private past edit rejected\n");exit(1); }
 $past_draft=Smart_Schedule::apply_utc_intent(clone $source, new Fake_Request(array('id'=>54,'date'=>'2026-09-04T13:34:00','smart_schedule_utc_intent'=>$past_time)));
-if (!is_wp_error($past_draft) || $past_draft->code !== 'smart_schedule_invalid_intent') { fwrite(STDERR,"FAIL: draft past date allowed\n");exit(1); }
+if (is_wp_error($past_draft) || $past_draft->post_date_gmt !== '2026-09-04 17:34:00') { fwrite(STDERR,"FAIL: draft backdating rejected\n");exit(1); }
+$past_publish=Smart_Schedule::apply_utc_intent(clone $source, new Fake_Request(array('id'=>54,'status'=>'publish','date'=>'2026-09-04T13:34:00','smart_schedule_utc_intent'=>$past_time)));
+if (is_wp_error($past_publish) || $past_publish->post_date_gmt !== '2026-09-04 17:34:00') { fwrite(STDERR,"FAIL: publishing a draft with a backdate rejected\n");exit(1); }
+$past_scheduled=Smart_Schedule::apply_utc_intent(clone $source, new Fake_Request(array('id'=>55,'status'=>'future','date'=>'2026-09-04T13:34:00','smart_schedule_utc_intent'=>$past_time)));
+if (is_wp_error($past_scheduled) || $past_scheduled->post_date_gmt !== '2026-09-04 17:34:00') { fwrite(STDERR,"FAIL: backdating a scheduled post rejected\n");exit(1); }
+$past_new=Smart_Schedule::apply_utc_intent(clone $source, new Fake_Request(array('status'=>'publish','date'=>'2026-09-04T13:34:00','smart_schedule_utc_intent'=>$past_time)));
+if (is_wp_error($past_new)) { fwrite(STDERR,"FAIL: backdating a post with no saved ID rejected\n");exit(1); }
+// A future time inside the 2-minute lead window is neither a safe schedule nor a backdate.
+$near_time = gmdate('Y-m-d\TH:i:s\Z', time() + 60);
+$near_site = (new DateTimeImmutable($near_time))->setTimezone(wp_timezone())->format('Y-m-d\TH:i:s');
+$near=Smart_Schedule::apply_utc_intent(clone $source, new Fake_Request(array('id'=>54,'status'=>'future','date'=>$near_site,'smart_schedule_utc_intent'=>$near_time)));
+if (!is_wp_error($near) || $near->code !== 'smart_schedule_invalid_intent') { fwrite(STDERR,"FAIL: time inside the lead window allowed\n");exit(1); }
 $past_statuschange=Smart_Schedule::apply_utc_intent(clone $source, new Fake_Request(array('id'=>52,'status'=>'draft','date'=>'2026-09-04T13:34:00','smart_schedule_utc_intent'=>$past_time)));
-if (!is_wp_error($past_statuschange)) { fwrite(STDERR,"FAIL: published-to-draft bypass allowed\n");exit(1); }
+if (is_wp_error($past_statuschange)) { fwrite(STDERR,"FAIL: unpublishing to draft with a past date rejected\n");exit(1); }
 // Server-side published->future safeguard (audit finding: previously only enforced client-side).
 $future_time = gmdate('Y-m-d\TH:i:s\Z', time() + 86400);
 $future_site = (new DateTimeImmutable($future_time))->setTimezone(wp_timezone())->format('Y-m-d\TH:i:s');
@@ -46,4 +57,4 @@ if (is_wp_error($demote) || $demote->post_date_gmt !== str_replace(array('T','Z'
 // The picker's Now reset rides on WordPress's own null date; with no intent staged the plugin must leave it untouched.
 $reset=Smart_Schedule::apply_utc_intent(clone $source, new Fake_Request(array('id'=>52,'date'=>null,'smart_schedule_utc_intent'=>'')));
 if (is_wp_error($reset) || isset($reset->post_date)) { fwrite(STDERR,"FAIL: Now reset (null date, cleared intent) was altered\n");exit(1); }
-echo "PASS: DST folds, wrong-date guard, published/private backdating, draft past rejection, published-future safeguard, Now reset passthrough, and native saves.\n";
+echo "PASS: DST folds, wrong-date guard, published/private backdating, draft/scheduled/new-post backdating, lead-window rejection, published-future safeguard, Now reset passthrough, and native saves.\n";

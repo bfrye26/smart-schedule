@@ -1,8 +1,8 @@
 # Smart Schedule for WordPress
 
-**Version:** 1.4.0  
+**Version:** 1.5.0  
 **Requirements:** WordPress 6.6+; PHP 7.4+; JavaScript enabled.  
-**Status:** 1.4.0 release. Unit, mocked-editor, **live WordPress REST/cron integration** and **live watchdog tests pass** on the development install. Timed end-to-end publication (waiting for WP-Cron to fire) and assistive-technology checks remain staging acceptance items.
+**Status:** 1.5.0 release. Unit, mocked-editor, **live WordPress REST/cron integration** and **live watchdog tests pass** on the development install. Timed end-to-end publication (waiting for WP-Cron to fire) and assistive-technology checks remain staging acceptance items.
 
 ## What it does
 
@@ -19,7 +19,7 @@ Smart Schedule does **not** replace WP-Cron or implement a separate post-publish
 ## Installation or upgrade
 
 1. Back up the WordPress database and install on **staging** first.
-2. Go to **Plugins → Add New Plugin → Upload Plugin** and upload `smart-schedule-1.4.0.zip`. Select **Replace current with uploaded** if prompted.
+2. Go to **Plugins → Add New Plugin → Upload Plugin** and upload `smart-schedule-1.5.0.zip`. Select **Replace current with uploaded** if prompted.
 3. Open **Settings → Smart Schedule**. Confirm the website timezone, clock format and the **Enable on all compatible post types** option. These settings preserve preferences from earlier RC versions.
 4. Open a draft, future/scheduled post or published article. Click its existing **Publish / Immediately / date** control in the Post sidebar.
 5. Enter the date and time. **Time shown in** means “Which timezone should this date and clock time represent?” **Website time** means no conversion is necessary. Choosing another city previews the WordPress website-local equivalent.
@@ -35,7 +35,9 @@ Switching the clock-format button only changes how time is displayed, never the 
 
 ### Draft, scheduled and published posts
 
-- Drafts with an old stored publishing timestamp initialize to a future quarter-hour slot, rather than opening on a past date. Existing valid scheduled/future dates are preserved.
+- **Backdating works for every post.** Pick any past date and click **Apply**: a draft keeps that date and goes live with it when you click **Publish** (or keeps it as a draft with **Save draft**); a scheduled post publishes immediately with the earlier date when you save; a published post moves to the earlier date with **Update**. The picker shows a short note explaining which of these will happen.
+- The only times refused are those between now and the minimum lead time (default two minutes): too close to schedule reliably, and not a backdate.
+- A draft with no date set yet (WordPress's floating date, which is just its last edit time) opens on the next quarter-hour slot. A draft whose date was set on purpose, including a backdate, opens on that date. Existing scheduled dates are preserved.
 - Changing an existing scheduled post keeps using core WordPress scheduling.
 - Already published/private posts load their saved dates and allow editing to another **past** publication date using **Apply date**, followed by **Update**. The plugin blocks a move directly to the future to avoid unexpectedly unpublishing content. This rule is enforced **server-side** in the REST handoff as well as in the UI; a REST request may only move a live post to a future date when it explicitly demotes the post to draft/pending in the same request.
 - **Now** (top right of the picker) resets the time to the present. On a published post, click **Update** afterwards and its publication date becomes the moment you saved, for example to refresh an article published a year ago. On a scheduled or draft post it returns to **Immediately**, so the post publishes as soon as you save instead of waiting for the old time. **Now** ignores the minimum lead time because nothing is scheduled.

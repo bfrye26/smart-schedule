@@ -1,7 +1,15 @@
-# Smart Schedule 1.4.0: QA report
+# Smart Schedule 1.5.0: QA report
 
-**Build date:** 2026-12-03  
-**Origin:** 1.3.0 plus the missed-schedule watchdog below.
+**Build date:** 2026-12-04  
+**Origin:** 1.4.0 plus backdating for every post status.
+
+## 1.5.0 change
+
+Backdating no longer requires an already published post. `apply_utc_intent` accepts a past instant for any status and refuses only a future instant inside the minimum lead time; the published-to-future safeguard is unchanged. The picker allows Apply for past dates, explains the outcome (draft keeps the date until Publish; scheduled post publishes on save), and keeps a draft's deliberately set date when reopened.
+
+Verified in this environment: PHP and JavaScript syntax checks; 21/21 timezone assertions; REST intent simulation with the new backdating and lead-window cases; post-type and preference simulations; both Chromium suites, including the new backdating flows; **35/35** live WordPress integration assertions (draft backdate saved and published with its exact date, scheduled post backdated and published immediately with no leftover event, new post published with a backdate, lead-window rejection); **24/24** watchdog assertions.
+
+Not verified here: the backdating flow in the real Gutenberg and Classic admin screens beyond the mocked harness and live REST requests.
 
 ## 1.4.0 change
 

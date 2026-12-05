@@ -1,13 +1,13 @@
 # Smart Schedule translation template.
 msgid ""
 msgstr ""
-"Project-Id-Version: Smart Schedule 1.4.0\n"
+"Project-Id-Version: Smart Schedule 1.5.0\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "X-Domain: smart-schedule\n"
 
-#: includes/class-smart-schedule.php:280
+#: includes/class-smart-schedule.php:281
 msgid "(+%d more)"
 msgstr ""
 
@@ -15,19 +15,19 @@ msgstr ""
 msgid "12-hour"
 msgstr ""
 
-#: includes/class-smart-schedule.php:188
+#: includes/class-smart-schedule.php:189
 msgid "12-hour (AM/PM)"
 msgstr ""
 
-#: includes/class-smart-schedule.php:189 assets/scheduler.js:85
+#: includes/class-smart-schedule.php:190 assets/scheduler.js:85
 msgid "24-hour"
 msgstr ""
 
-#: includes/class-smart-schedule.php:445
+#: includes/class-smart-schedule.php:446
 msgid "A published post cannot be moved to a future date. Return it to draft first, then schedule it."
 msgstr ""
 
-#: includes/class-smart-schedule.php:289
+#: includes/class-smart-schedule.php:290
 msgid "A schedule check is already running. Try again in a minute."
 msgstr ""
 
@@ -43,15 +43,15 @@ msgstr ""
 msgid "Advanced scheduling"
 msgstr ""
 
-#: assets/scheduler.js:105 assets/scheduler.js:192
+#: assets/scheduler.js:105 assets/scheduler.js:205
 msgid "Apply"
 msgstr ""
 
-#: assets/scheduler.js:192
+#: assets/scheduler.js:205
 msgid "Apply date"
 msgstr ""
 
-#: assets/scheduler.js:192
+#: assets/scheduler.js:205
 msgid "Applying…"
 msgstr ""
 
@@ -61,6 +61,22 @@ msgstr ""
 
 #: assets/scheduler.js:50
 msgid "August"
+msgstr ""
+
+#: assets/editor.js:121
+msgid "Backdate staged. Click Publish to publish with this date, or Save draft to keep it for later."
+msgstr ""
+
+#: assets/editor.js:120
+msgid "Backdate staged. Saving publishes this post immediately with the earlier date."
+msgstr ""
+
+#: assets/scheduler.js:200
+msgid "Backdated: the post keeps this date and is not scheduled. It goes live with this date when you click Publish."
+msgstr ""
+
+#: assets/scheduler.js:199
+msgid "Backdated: this scheduled post will publish immediately, with this date, when you save it."
 msgstr ""
 
 #: assets/scheduler.js:100
@@ -75,16 +91,20 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: assets/scheduler.js:388
+#: assets/scheduler.js:401
 msgid "Checking time…"
 msgstr ""
 
-#: assets/scheduler.js:374
-msgid "Choose a future time at least"
+#: assets/editor.js:107
+msgid "Choose a past publication date. To republish at a future date, first move this article to draft."
 msgstr ""
 
-#: assets/editor.js:103
-msgid "Choose a past publication date. To republish at a future date, first move this article to draft."
+#: assets/scheduler.js:387
+msgid "Choose a time at least"
+msgstr ""
+
+#: includes/class-smart-schedule.php:453
+msgid "Choose a time at least the minimum lead time in the future to schedule, or a past time to backdate."
 msgstr ""
 
 #: includes/class-smart-schedule-time.php:15
@@ -95,7 +115,7 @@ msgstr ""
 msgid "Clock format"
 msgstr ""
 
-#: includes/class-smart-schedule.php:541
+#: includes/class-smart-schedule.php:545
 msgid "Clock format must be 12 or 24."
 msgstr ""
 
@@ -107,43 +127,43 @@ msgstr ""
 msgid "Conversion details"
 msgstr ""
 
-#: assets/scheduler.js:418
+#: assets/scheduler.js:431
 msgid "Conversion failed."
 msgstr ""
 
-#: assets/scheduler.js:415
+#: assets/scheduler.js:428
 msgid "Converting the same publishing moment…"
 msgstr ""
 
-#: assets/scheduler.js:435
+#: assets/scheduler.js:448
 msgid "Correct the hour or minute before switching formats."
 msgstr ""
 
-#: assets/scheduler.js:492
+#: assets/scheduler.js:505
 msgid "Could not load the current time."
 msgstr ""
 
-#: assets/scheduler.js:490
+#: assets/scheduler.js:503
 msgid "Could not reset the time."
 msgstr ""
 
-#: assets/scheduler.js:472
+#: assets/scheduler.js:485
 msgid "Could not save favourites:"
 msgstr ""
 
-#: assets/scheduler.js:503
+#: assets/scheduler.js:516
 msgid "Could not stage this schedule."
 msgstr ""
 
-#: assets/scheduler.js:504
+#: assets/scheduler.js:517
 msgid "Could not validate the schedule."
 msgstr ""
 
-#: includes/class-smart-schedule.php:225
+#: includes/class-smart-schedule.php:226
 msgid "Current UTC"
 msgstr ""
 
-#: includes/class-smart-schedule.php:223
+#: includes/class-smart-schedule.php:224
 msgid "Current website time"
 msgstr ""
 
@@ -151,7 +171,7 @@ msgstr ""
 msgid "DATE"
 msgstr ""
 
-#: assets/editor.js:155
+#: assets/editor.js:164
 msgid "Date saved, but this post is still a draft and is NOT scheduled. Click Schedule to schedule it."
 msgstr ""
 
@@ -163,39 +183,39 @@ msgstr ""
 msgid "December"
 msgstr ""
 
-#: includes/class-smart-schedule.php:186
+#: includes/class-smart-schedule.php:187
 msgid "Default clock format"
 msgstr ""
 
-#: includes/class-smart-schedule.php:200
+#: includes/class-smart-schedule.php:201
 msgid "Defaults to two minutes. This avoids accidentally choosing a timestamp at or immediately before the current moment."
 msgstr ""
 
-#: includes/class-smart-schedule.php:174
+#: includes/class-smart-schedule.php:175
 msgid "Disabled internally (external cron recommended)"
 msgstr ""
 
-#: includes/class-smart-schedule.php:239
+#: includes/class-smart-schedule.php:240
 msgid "Disabled."
 msgstr ""
 
-#: includes/class-smart-schedule.php:528
+#: includes/class-smart-schedule.php:532
 msgid "Editor preferences are disabled."
 msgstr ""
 
-#: includes/class-smart-schedule.php:195
+#: includes/class-smart-schedule.php:196
 msgid "Enable Classic Editor integration"
 msgstr ""
 
-#: includes/class-smart-schedule.php:185
+#: includes/class-smart-schedule.php:186
 msgid "Enable Smart Schedule"
 msgstr ""
 
-#: includes/class-smart-schedule.php:209
+#: includes/class-smart-schedule.php:210
 msgid "Enable on all compatible post types (including custom News, Reviews and Articles)"
 msgstr ""
 
-#: assets/scheduler.js:382
+#: assets/scheduler.js:395
 msgid "Enter a real date, valid hour and minute."
 msgstr ""
 
@@ -207,23 +227,23 @@ msgstr ""
 msgid "Enter a valid date (1970–2100) and time (00:00–23:59)."
 msgstr ""
 
-#: assets/scheduler.js:345
+#: assets/scheduler.js:358
 msgid "Enter a valid date and time."
 msgstr ""
 
-#: assets/scheduler.js:365
+#: assets/scheduler.js:378
 msgid "Entered timezone"
 msgstr ""
 
-#: includes/class-smart-schedule.php:260
+#: includes/class-smart-schedule.php:261
 msgid "Event restored"
 msgstr ""
 
-#: includes/class-smart-schedule.php:260
+#: includes/class-smart-schedule.php:261
 msgid "Failed"
 msgstr ""
 
-#: includes/class-smart-schedule.php:202
+#: includes/class-smart-schedule.php:203
 msgid "Favourite timezones"
 msgstr ""
 
@@ -247,7 +267,7 @@ msgstr ""
 msgid "Hour"
 msgstr ""
 
-#: includes/class-smart-schedule.php:204
+#: includes/class-smart-schedule.php:205
 msgid "IANA timezone IDs, separated by commas. Up to 12 favourites."
 msgstr ""
 
@@ -255,7 +275,7 @@ msgstr ""
 msgid "If you switch timezones"
 msgstr ""
 
-#: includes/class-smart-schedule.php:535
+#: includes/class-smart-schedule.php:539
 msgid "Invalid timezone."
 msgstr ""
 
@@ -279,7 +299,7 @@ msgstr ""
 msgid "Keep the publishing moment"
 msgstr ""
 
-#: includes/class-smart-schedule.php:242
+#: includes/class-smart-schedule.php:243
 msgid "Last check: %1$s (%2$s). Next cron check: %3$s."
 msgstr ""
 
@@ -291,7 +311,7 @@ msgstr ""
 msgid "May"
 msgstr ""
 
-#: includes/class-smart-schedule.php:198
+#: includes/class-smart-schedule.php:199
 msgid "Minimum scheduling lead time (minutes)"
 msgstr ""
 
@@ -299,11 +319,11 @@ msgstr ""
 msgid "Minute"
 msgstr ""
 
-#: includes/class-smart-schedule.php:235
+#: includes/class-smart-schedule.php:236
 msgid "Missed by more than %1$d hours (not published automatically; use Run check now): %2$s"
 msgstr ""
 
-#: includes/class-smart-schedule.php:235
+#: includes/class-smart-schedule.php:236
 msgid "Missed scheduled posts"
 msgstr ""
 
@@ -319,7 +339,7 @@ msgstr ""
 msgid "Month"
 msgstr ""
 
-#: assets/scheduler.js:472
+#: assets/scheduler.js:485
 msgid "Network unavailable"
 msgstr ""
 
@@ -327,11 +347,11 @@ msgstr ""
 msgid "Next month"
 msgstr ""
 
-#: includes/class-smart-schedule.php:235
+#: includes/class-smart-schedule.php:236
 msgid "None."
 msgstr ""
 
-#: includes/class-smart-schedule.php:236
+#: includes/class-smart-schedule.php:237
 msgid "None. Every upcoming scheduled post has its event."
 msgstr ""
 
@@ -351,19 +371,19 @@ msgstr ""
 msgid "October"
 msgstr ""
 
-#: assets/scheduler.js:372
+#: assets/scheduler.js:385
 msgid "Offline preview: the server could not be reached. The time will be re-checked when you apply."
 msgstr ""
 
-#: includes/class-smart-schedule.php:552
+#: includes/class-smart-schedule.php:556
 msgid "One or more favourite timezones are invalid."
 msgstr ""
 
-#: assets/scheduler.js:470
+#: assets/scheduler.js:483
 msgid "Only 12 favourite timezones are supported. Remove another favourite first."
 msgstr ""
 
-#: includes/class-smart-schedule.php:224
+#: includes/class-smart-schedule.php:225
 msgid "PHP/server default timezone"
 msgstr ""
 
@@ -371,15 +391,15 @@ msgstr ""
 msgid "Previous month"
 msgstr ""
 
-#: assets/editor.js:96
+#: assets/editor.js:100
 msgid "Publication date reset to now. Click Update to save the change."
 msgstr ""
 
-#: assets/editor.js:157
+#: assets/editor.js:166
 msgid "Publication date saved and UTC time verified."
 msgstr ""
 
-#: assets/editor.js:113
+#: assets/editor.js:118
 msgid "Publication date staged. Click Update to save the change."
 msgstr ""
 
@@ -387,35 +407,35 @@ msgstr ""
 msgid "Publish"
 msgstr ""
 
-#: includes/class-smart-schedule.php:196
+#: includes/class-smart-schedule.php:197
 msgid "Publish missed scheduled posts and repair lost publishing cron events"
 msgstr ""
 
-#: includes/class-smart-schedule.php:260
+#: includes/class-smart-schedule.php:261
 msgid "Published"
 msgstr ""
 
-#: includes/class-smart-schedule.php:256
+#: includes/class-smart-schedule.php:257
 msgid "Publishes every missed scheduled post now, whatever its age, and restores missing publishing events."
 msgstr ""
 
-#: assets/editor.js:96
+#: assets/editor.js:100
 msgid "Publishing time reset to now. WordPress will publish immediately instead of scheduling."
 msgstr ""
 
-#: assets/editor.js:113
+#: assets/editor.js:122
 msgid "Publishing time staged. Click Schedule or Update to save the post."
 msgstr ""
 
-#: includes/class-smart-schedule.php:259
+#: includes/class-smart-schedule.php:260
 msgid "Recent repairs"
 msgstr ""
 
-#: includes/class-smart-schedule.php:197
+#: includes/class-smart-schedule.php:198
 msgid "Recommended. Covers every post type, including posts scheduled without this picker. Uses WordPress core publishing, checked every five minutes and on normal page loads when a post is due."
 msgstr ""
 
-#: includes/class-smart-schedule.php:193
+#: includes/class-smart-schedule.php:194
 msgid "Remember each editor's clock format and favourite timezones"
 msgstr ""
 
@@ -427,11 +447,11 @@ msgstr ""
 msgid "Reset to the current date and time"
 msgstr ""
 
-#: includes/class-smart-schedule.php:255
+#: includes/class-smart-schedule.php:256
 msgid "Run check now"
 msgstr ""
 
-#: includes/class-smart-schedule.php:232
+#: includes/class-smart-schedule.php:233
 msgid "Running normally (no cron event more than 10 minutes late)."
 msgstr ""
 
@@ -439,23 +459,23 @@ msgstr ""
 msgid "Sat"
 msgstr ""
 
-#: includes/class-smart-schedule.php:217
+#: includes/class-smart-schedule.php:218
 msgid "Save settings"
 msgstr ""
 
-#: includes/class-smart-schedule.php:297
+#: includes/class-smart-schedule.php:298
 msgid "Schedule check complete: %1$d missed post(s) published, %2$d publishing event(s) restored, %3$d failure(s)."
 msgstr ""
 
-#: includes/class-smart-schedule.php:236
+#: includes/class-smart-schedule.php:237
 msgid "Scheduled posts without a publishing cron event"
 msgstr ""
 
-#: includes/class-smart-schedule.php:184
+#: includes/class-smart-schedule.php:185
 msgid "Scheduling defaults"
 msgstr ""
 
-#: includes/class-smart-schedule.php:220
+#: includes/class-smart-schedule.php:221
 msgid "Scheduling diagnostics"
 msgstr ""
 
@@ -471,7 +491,7 @@ msgstr ""
 msgid "Second occurrence: %1$s %2$s (UTC%3$s)"
 msgstr ""
 
-#: includes/class-smart-schedule.php:548 includes/class-smart-schedule.php:557
+#: includes/class-smart-schedule.php:552 includes/class-smart-schedule.php:561
 msgid "Select up to 12 favourite timezones."
 msgstr ""
 
@@ -479,27 +499,27 @@ msgstr ""
 msgid "September"
 msgstr ""
 
-#: includes/class-smart-schedule.php:163
+#: includes/class-smart-schedule.php:164
 msgid "Settings"
 msgstr ""
 
-#: includes/class-smart-schedule.php:194
+#: includes/class-smart-schedule.php:195
 msgid "Show UTC conversion"
 msgstr ""
 
-#: includes/class-smart-schedule.php:178
+#: includes/class-smart-schedule.php:179
 msgid "Smart Schedule"
 msgstr ""
 
-#: assets/editor.js:59
+#: assets/editor.js:62
 msgid "Smart Schedule could not find the editor publish-date control. The native WordPress picker is being used instead."
 msgstr ""
 
-#: assets/editor.js:129
+#: assets/editor.js:138
 msgid "Smart Schedule could not open:"
 msgstr ""
 
-#: includes/class-smart-schedule.php:260
+#: includes/class-smart-schedule.php:261
 msgid "Source"
 msgstr ""
 
@@ -507,7 +527,7 @@ msgstr ""
 msgid "Sun"
 msgstr ""
 
-#: includes/class-smart-schedule.php:208
+#: includes/class-smart-schedule.php:209
 msgid "Supported post types"
 msgstr ""
 
@@ -523,12 +543,8 @@ msgstr ""
 msgid "That timezone is not available on this server."
 msgstr ""
 
-#: includes/class-smart-schedule.php:432
+#: includes/class-smart-schedule.php:433
 msgid "The UTC publication date is invalid."
-msgstr ""
-
-#: includes/class-smart-schedule.php:449
-msgid "The UTC time must be in the future for scheduling. Past dates can only be used when editing an already published or private post."
 msgstr ""
 
 #: includes/class-smart-schedule-time.php:161
@@ -539,23 +555,23 @@ msgstr ""
 msgid "The UTC timestamp must be between 1970 and 2100."
 msgstr ""
 
-#: assets/scheduler.js:393
+#: assets/scheduler.js:406
 msgid "The conversion could not be checked. Check your connection and try again."
 msgstr ""
 
-#: includes/class-smart-schedule.php:230
+#: includes/class-smart-schedule.php:231
 msgid "The oldest pending cron event is %d minutes late. WP-Cron does not appear to be running; scheduled posts depend on the watchdog fallback until it is fixed."
 msgstr ""
 
-#: includes/class-smart-schedule.php:192
+#: includes/class-smart-schedule.php:193
 msgid "The scheduler always opens in the website timezone (%s). Editors can choose another timezone from the picker when needed."
 msgstr ""
 
-#: includes/class-smart-schedule.php:453
+#: includes/class-smart-schedule.php:457
 msgid "The website timezone or date changed since Smart Schedule was applied. Reopen the scheduler and confirm."
 msgstr ""
 
-#: assets/scheduler.js:373
+#: assets/scheduler.js:386
 msgid "This article is already published. Choose a past date to update its published date; rescheduling it in the future requires returning it to draft."
 msgstr ""
 
@@ -567,7 +583,7 @@ msgstr ""
 msgid "This local time happens twice because of a clock change. Choose which occurrence you mean."
 msgstr ""
 
-#: assets/scheduler.js:347
+#: assets/scheduler.js:360
 msgid "This local time occurs twice. Choose one:"
 msgstr ""
 
@@ -579,7 +595,7 @@ msgstr ""
 msgid "Thu"
 msgstr ""
 
-#: includes/class-smart-schedule.php:260
+#: includes/class-smart-schedule.php:261
 msgid "Time (UTC)"
 msgstr ""
 
@@ -591,7 +607,7 @@ msgstr ""
 msgid "Timezone conversion"
 msgstr ""
 
-#: includes/class-smart-schedule.php:249
+#: includes/class-smart-schedule.php:250
 msgid "Timezone database"
 msgstr ""
 
@@ -599,7 +615,7 @@ msgstr ""
 msgid "Timezone for the entered date and time"
 msgstr ""
 
-#: includes/class-smart-schedule.php:180
+#: includes/class-smart-schedule.php:181
 msgid "Timezone-aware scheduling through WordPress. Existing scheduled posts continue to use WordPress core."
 msgstr ""
 
@@ -611,11 +627,11 @@ msgstr ""
 msgid "Tue"
 msgstr ""
 
-#: assets/scheduler.js:295
+#: assets/scheduler.js:308
 msgid "UTC (Coordinated Universal Time)"
 msgstr ""
 
-#: assets/scheduler.js:560
+#: assets/scheduler.js:576
 msgid "Unable to load the initial time. Check your connection and try again."
 msgstr ""
 
@@ -623,15 +639,15 @@ msgstr ""
 msgid "Unable to read the selected date and time."
 msgstr ""
 
-#: assets/scheduler.js:393
+#: assets/scheduler.js:406
 msgid "Unable to validate the selected time."
 msgstr ""
 
-#: includes/class-smart-schedule.php:249
+#: includes/class-smart-schedule.php:250
 msgid "Unavailable"
 msgstr ""
 
-#: assets/editor.js:129
+#: assets/editor.js:138
 msgid "Unknown error"
 msgstr ""
 
@@ -639,23 +655,23 @@ msgstr ""
 msgid "Use another timezone, favourite shortcuts and publishing conversion details without changing the simple scheduler."
 msgstr ""
 
-#: includes/class-smart-schedule.php:226
+#: includes/class-smart-schedule.php:227
 msgid "WP-Cron"
 msgstr ""
 
-#: includes/class-smart-schedule.php:227
+#: includes/class-smart-schedule.php:228
 msgid "WP-Cron backlog"
 msgstr ""
 
-#: includes/class-smart-schedule.php:237
+#: includes/class-smart-schedule.php:238
 msgid "Watchdog"
 msgstr ""
 
-#: assets/scheduler.js:317
+#: assets/scheduler.js:330
 msgid "Website"
 msgstr ""
 
-#: assets/scheduler.js:292 assets/scheduler.js:293 assets/scheduler.js:365
+#: assets/scheduler.js:305 assets/scheduler.js:306 assets/scheduler.js:378
 msgid "Website time"
 msgstr ""
 
@@ -663,19 +679,19 @@ msgstr ""
 msgid "Wed"
 msgstr ""
 
-#: includes/class-smart-schedule.php:210
+#: includes/class-smart-schedule.php:211
 msgid "When this is enabled, compatible post types are automatically supported. Disable it to use only the checked post types below. Gutenberg post types must also support REST editing."
 msgstr ""
 
-#: assets/editor.js:87 assets/editor.js:100
+#: assets/editor.js:91 assets/editor.js:104
 msgid "WordPress editor is not ready."
 msgstr ""
 
-#: includes/class-smart-schedule.php:251
+#: includes/class-smart-schedule.php:252
 msgid "WordPress owns the publishing cron. If WP-Cron is disabled, confirm your server calls wp-cron.php or WP-CLI on a schedule. With full-page caching, page-load cron rarely runs: a real server cron is strongly recommended."
 msgstr ""
 
-#: includes/class-smart-schedule.php:174
+#: includes/class-smart-schedule.php:175
 msgid "WordPress page-load cron enabled"
 msgstr ""
 
@@ -683,7 +699,7 @@ msgstr ""
 msgid "WordPress post edit form is unavailable."
 msgstr ""
 
-#: assets/editor.js:164
+#: assets/editor.js:173
 msgid "WordPress saved, but Smart Schedule could not verify the UTC time. Review the post before leaving."
 msgstr ""
 
@@ -691,11 +707,11 @@ msgstr ""
 msgid "WordPress timestamp Save control is unavailable."
 msgstr ""
 
-#: includes/class-smart-schedule.php:222
+#: includes/class-smart-schedule.php:223
 msgid "WordPress website timezone"
 msgstr ""
 
-#: assets/scheduler.js:363
+#: assets/scheduler.js:376
 msgid "WordPress will publish this as"
 msgstr ""
 
@@ -703,19 +719,19 @@ msgstr ""
 msgid "Year"
 msgstr ""
 
-#: includes/class-smart-schedule.php:142
+#: includes/class-smart-schedule.php:143
 msgid "You are not allowed to do this."
 msgstr ""
 
-#: includes/class-smart-schedule.php:496
+#: includes/class-smart-schedule.php:500
 msgid "You cannot edit posts."
 msgstr ""
 
-#: includes/class-smart-schedule.php:482
+#: includes/class-smart-schedule.php:486
 msgid "You cannot edit this post."
 msgstr ""
 
-#: assets/scheduler.js:371
+#: assets/scheduler.js:384
 msgid "Your website uses a fixed UTC offset and does not adjust automatically for daylight saving time."
 msgstr ""
 
@@ -723,26 +739,26 @@ msgstr ""
 msgid "at"
 msgstr ""
 
-#: assets/scheduler.js:374
-msgid "minute(s) from now."
+#: assets/scheduler.js:387
+msgid "minute(s) from now to schedule, or a past time to backdate."
 msgstr ""
 
-#: includes/class-smart-schedule.php:243
+#: includes/class-smart-schedule.php:244
 msgid "never"
 msgstr ""
 
-#: includes/class-smart-schedule.php:245
+#: includes/class-smart-schedule.php:246
 msgid "not scheduled"
 msgstr ""
 
-#: assets/scheduler.js:363
+#: assets/scheduler.js:376
 msgid "on the website."
 msgstr ""
 
-#: assets/scheduler.js:324
+#: assets/scheduler.js:337
 msgid "★ Remove favourite"
 msgstr ""
 
-#: assets/scheduler.js:324
+#: assets/scheduler.js:337
 msgid "☆ Save as favourite"
 msgstr ""

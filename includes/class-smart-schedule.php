@@ -47,6 +47,7 @@ final class Smart_Schedule {
         // 1.3.0: adds the Now control; no data migration needed.
         // 1.4.0: adds the missed-schedule watchdog (on by default through the
         // defaults merge); register its cron event and drop the old diag cache.
+        // 1.5.0: backdating allowed for every post status; no data migration needed.
         $opts = get_option( self::OPTION, array() );
         if ( is_array( $opts ) && array_key_exists( 'default_zone', $opts ) ) {
             unset( $opts['default_zone'] );
@@ -444,9 +445,12 @@ final class Smart_Schedule {
 		if ( $was_published && $converted['future'] && ! $explicit_demotion ) {
 			return new WP_Error( 'smart_schedule_published_future', __( 'A published post cannot be moved to a future date. Return it to draft first, then schedule it.', 'smart-schedule' ), array( 'status' => 400 ) );
 		}
-		$editing_existing_publication = $was_published && ! $converted['future'] && ( null === $requested_status || in_array( $requested_status, array( 'publish', 'private' ), true ) );
-		if ( ! $converted['eligible'] && ! $editing_existing_publication ) {
-			return new WP_Error( 'smart_schedule_invalid_intent', __( 'The UTC time must be in the future for scheduling. Past dates can only be used when editing an already published or private post.', 'smart-schedule' ), array( 'status' => 400 ) );
+		// Past dates are allowed for every status (backdating): a draft keeps the
+		// date and publishes with it, a scheduled post publishes immediately with
+		// it, as in core WordPress. Only a future time inside the minimum lead time
+		// is refused: too close to now to schedule reliably, and not a backdate.
+		if ( $converted['future'] && ! $converted['eligible'] ) {
+			return new WP_Error( 'smart_schedule_invalid_intent', __( 'Choose a time at least the minimum lead time in the future to schedule, or a past time to backdate.', 'smart-schedule' ), array( 'status' => 400 ) );
 		}
 		$posted_date = $request->get_param( 'date' );
 		if ( ! is_string( $posted_date ) || substr( $posted_date, 0, 19 ) !== $converted['site']['iso_local'] ) {

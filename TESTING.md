@@ -1,10 +1,11 @@
-# Smart Schedule 1.4.0: Release verification
+# Smart Schedule 1.5.0: Release verification
 
 **Required before publishing on production:** Run these checks on a staging copy of your WordPress installation. The headless browser tests simulate the WordPress editor; the live integration test (`tests/test-integration.php`) exercises the real REST and cron-scheduling path on the installed site, but **timed end-to-end publication still needs the staging checklist below**.
 
 ## Staging acceptance checklist
 
-- [ ] Upgrade from 1.3.0 to `1.4.0`; confirm WordPress reports **Smart Schedule 1.4.0** as active and existing settings/favourites remain.
+- [ ] Upgrade from 1.4.0 to `1.5.0`; confirm WordPress reports **Smart Schedule 1.5.0** as active and existing settings/favourites remain.
+- [ ] Backdating: on a new draft pick a date last month, **Apply**, then **Publish**; confirm the post is published with that date (front end and post list). Repeat with **Save draft** first, reopen the picker and confirm it still shows the backdate. On a scheduled post pick a past date and **Update**; confirm it publishes immediately with the past date.
 - [ ] Open **Settings → Smart Schedule**: confirm **Publish missed scheduled posts and repair lost publishing cron events** is checked, the diagnostics show a **Next cron check**, and **Run check now** completes with a notice.
 - [ ] Schedule a test post, delete its `publish_future_post` event (for example with WP Crontrol), and confirm diagnostics list it as missing its event, then that the watchdog restores it within five minutes.
 - [ ] Confirm **Settings → General → Timezone** matches the intended website timezone, preferably a named IANA region such as America/Toronto.

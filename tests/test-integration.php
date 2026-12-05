@@ -111,6 +111,33 @@ try {
 	check( 'Published backdating accepted', $res->get_status() === 200 );
 	check( 'Backdated post_date_gmt exact', get_post( $published )->post_date_gmt === str_replace( array( 'T', 'Z' ), array( ' ', '' ), $past_utc ) );
 
+	// 6b. Drafts and scheduled posts can be backdated too.
+	$old_utc   = gmdate( 'Y-m-d\TH:i:s\Z', time() - 30 * DAY_IN_SECONDS );
+	$old_local = ( new DateTimeImmutable( $old_utc ) )->setTimezone( wp_timezone() )->format( 'Y-m-d\TH:i:s' );
+	$old_gmt   = str_replace( array( 'T', 'Z' ), array( ' ', '' ), $old_utc );
+	$bd_draft  = make_post( 'draft' );
+	$res = rest( 'POST', '/wp/v2/posts/' . $bd_draft, array( 'date' => $old_local, 'smart_schedule_utc_intent' => $old_utc ) );
+	check( 'Draft backdating accepted', $res->get_status() === 200 );
+	$post = get_post( $bd_draft );
+	check( 'Backdated draft stays a draft with the exact date', 'draft' === $post->post_status && $post->post_date_gmt === $old_gmt );
+	$res = rest( 'POST', '/wp/v2/posts/' . $bd_draft, array( 'status' => 'publish' ) );
+	$post = get_post( $bd_draft );
+	check( 'Publishing the backdated draft keeps its date', 200 === $res->get_status() && 'publish' === $post->post_status && $post->post_date_gmt === $old_gmt );
+	$bd_sched = make_post( 'future', $site_local );
+	$res = rest( 'POST', '/wp/v2/posts/' . $bd_sched, array( 'status' => 'future', 'date' => $old_local, 'smart_schedule_utc_intent' => $old_utc ) );
+	$post = get_post( $bd_sched );
+	check( 'Backdated scheduled post publishes now with the past date', 200 === $res->get_status() && 'publish' === $post->post_status && $post->post_date_gmt === $old_gmt );
+	check( 'Backdated scheduled post has no leftover publish event', ! wp_next_scheduled( 'publish_future_post', array( $bd_sched ) ) );
+	$bd_new = rest( 'POST', '/wp/v2/posts', array( 'title' => '[Smart Schedule Test] new backdate', 'status' => 'publish', 'date' => $old_local, 'smart_schedule_utc_intent' => $old_utc ) );
+	if ( 201 === $bd_new->get_status() ) {
+		$created[] = $bd_new->get_data()['id'];
+	}
+	check( 'New post published with a backdate', 201 === $bd_new->get_status() && get_post( $bd_new->get_data()['id'] )->post_date_gmt === $old_gmt );
+	$near_utc   = gmdate( 'Y-m-d\TH:i:s\Z', time() + 60 );
+	$near_local = ( new DateTimeImmutable( $near_utc ) )->setTimezone( wp_timezone() )->format( 'Y-m-d\TH:i:s' );
+	$res = rest( 'POST', '/wp/v2/posts/' . $draft, array( 'status' => 'future', 'date' => $near_local, 'smart_schedule_utc_intent' => $near_utc ) );
+	check( 'Time inside the lead window rejected', 400 === $res->get_status() && 'smart_schedule_invalid_intent' === $res->get_data()['code'] );
+
 	// 7. Out-of-range years are rejected through the intent path.
 	$res = rest( 'POST', '/wp/v2/posts/' . $draft, array( 'date' => '9999-12-31T23:59:59', 'smart_schedule_utc_intent' => '9999-12-31T23:59:59Z' ) );
 	check( 'Year 9999 intent rejected', $res->get_status() === 400 );

@@ -89,7 +89,7 @@
             '<input id="ss-date" type="hidden" />',
             '<div class="ss-calendar"><div class="ss-monthbar"><button type="button" class="ss-month-prev" aria-label="' + __('Previous month', 'smart-schedule') + '">‹</button><strong class="ss-month-label"></strong><button type="button" class="ss-month-next" aria-label="' + __('Next month', 'smart-schedule') + '">›</button><button type="button" class="ss-month-today">' + __('Today', 'smart-schedule') + '</button></div><div class="ss-days" role="group" aria-label="' + __('Calendar dates', 'smart-schedule') + '"></div></div>',
             '<div class="ss-zone-field"><label for="ss-zone">' + __('Time shown in', 'smart-schedule') + '</label><select id="ss-zone" aria-label="' + __('Timezone for the entered date and time', 'smart-schedule') + '"></select><p class="ss-compact-conversion" aria-live="polite" hidden></p></div>',
-            '<div class="ss-ambiguity" aria-live="polite"></div><p class="ss-warning" role="alert" hidden></p>',
+            '<div class="ss-ambiguity" aria-live="polite"></div><p class="ss-warning" role="alert" hidden></p><p class="ss-note" aria-live="polite" hidden></p>',
             '</div>',
             '<aside class="ss-advanced-region" id="ss-advanced-area" hidden>',
             '<h3 class="ss-advanced-title">' + __('Advanced scheduling', 'smart-schedule') + '</h3>',
@@ -184,8 +184,21 @@
             warning.hidden = !message;
             warning.textContent = message || '';
         }
+        function note(message) {
+            var box = $('.ss-note');
+            box.hidden = !message;
+            box.textContent = message || '';
+        }
         function isPublished() { return state.status === 'publish' || state.status === 'private'; }
-        function canApply(data) { return !!data && data.status === 'valid' && (isPublished() ? !data.future : data.eligible); }
+        // Past dates (backdating) are allowed for every post. A published post
+        // cannot move to the future here; any other post may be scheduled at
+        // least the minimum lead time ahead. Only the window between now and
+        // the lead time is refused: too close to schedule and not a backdate.
+        function canApply(data) { return !!data && data.status === 'valid' && (isPublished() ? !data.future : (data.eligible || !data.future)); }
+        function backdateNote() {
+            if (state.status === 'future') { return __('Backdated: this scheduled post will publish immediately, with this date, when you save it.', 'smart-schedule'); }
+            return __('Backdated: the post keeps this date and is not scheduled. It goes live with this date when you click Publish.', 'smart-schedule');
+        }
         function setBusy(busy) {
             state.busy = busy;
             $('.ss-apply').disabled = busy || !canApply(state.preview);
@@ -339,7 +352,7 @@
         }
         function renderPreview(data) {
             var box = $('.ss-preview'), ambig = $('.ss-ambiguity'), compact = $('.ss-compact-conversion');
-            box.textContent = ''; ambig.textContent = ''; compact.hidden = true; compact.textContent = '';
+            box.textContent = ''; ambig.textContent = ''; compact.hidden = true; compact.textContent = ''; note('');
             if (!data || data.status !== 'valid') {
                 state.preview = null;
                 box.appendChild(elt('p', 'ss-preview-placeholder', data && data.message ? data.message : __('Enter a valid date and time.', 'smart-schedule')));
@@ -371,8 +384,8 @@
             if (cfg.siteFixed) { box.appendChild(elt('p', 'ss-fixed-notice', __('Your website uses a fixed UTC offset and does not adjust automatically for daylight saving time.', 'smart-schedule'))); }
             if (data.fallback) { box.appendChild(elt('p', 'ss-fixed-notice', __('Offline preview: the server could not be reached. The time will be re-checked when you apply.', 'smart-schedule'))); }
             if (isPublished() && data.future) { error(__('This article is already published. Choose a past date to update its published date; rescheduling it in the future requires returning it to draft.', 'smart-schedule')); }
-            else if (!isPublished() && !data.eligible) { error(__('Choose a future time at least', 'smart-schedule') + ' ' + cfg.minLead + ' ' + __('minute(s) from now.', 'smart-schedule')); }
-            else { error(''); }
+            else if (!isPublished() && data.future && !data.eligible) { error(__('Choose a time at least', 'smart-schedule') + ' ' + cfg.minLead + ' ' + __('minute(s) from now to schedule, or a past time to backdate.', 'smart-schedule')); }
+            else { error(''); if (!isPublished() && !data.future) { note(backdateNote()); } }
             setBusy(false);
         }
         function schedule(delay) {
@@ -514,8 +527,11 @@
         var minimumStart = Date.now() + (Number(cfg.minLead) || 0) * 60000;
         var nextSlot = new Date(Math.ceil((minimumStart + 15 * 60000) / (15 * 60000)) * 15 * 60000);
         var candidateUtc = opts.utc && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(opts.utc) ? opts.utc : '';
+        // A draft's stored date is kept when it was set on purpose (opts.floating
+        // === false), including a backdate; a floating date is only the last
+        // edit time, so it is replaced by the next slot.
         var initUtc = liveNow ? new Date().toISOString().slice(0, 19) + 'Z'
-            : candidateUtc && (isPublished() || Date.parse(candidateUtc) > minimumStart)
+            : candidateUtc && (isPublished() || opts.floating === false || Date.parse(candidateUtc) > minimumStart)
             ? candidateUtc
             : nextSlot.toISOString().slice(0, 19) + 'Z';
         function initDone(result) {

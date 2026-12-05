@@ -38,7 +38,10 @@
             id: store.getCurrentPostId() || SmartScheduleData.postId || 0,
             status: status,
             utc: (pending && pending.utc) || (editedDate === null ? 'now' : editedUTC || savedUTC),
-            savedUTC: savedUTC
+            savedUTC: savedUTC,
+            // A draft date set on purpose (for example a backdate) is not
+            // floating and must reopen as is; unknown means floating.
+            floating: !pending && (typeof store.isEditedPostDateFloating === 'function' ? !!store.isEditedPostDateFloating() : true)
         };
     }
     function notice(level, text) {
@@ -81,6 +84,7 @@
             postId: post.id,
             status: post.status,
             utc: post.utc,
+            floating: post.floating,
             onClose: clearActive,
             onNow: function () {
                 var dispatch = wp.data.dispatch('core/editor');
@@ -110,7 +114,12 @@
                 });
                 pending = {utc:result.utc, site:result.site.iso_local};
                 awaitingSave = true;
-                notice('info', latest && (latest.status === 'publish' || latest.status === 'private') ? __('Publication date staged. Click Update to save the change.', 'smart-schedule') : __('Publishing time staged. Click Schedule or Update to save the post.', 'smart-schedule'));
+                var live = latest && (latest.status === 'publish' || latest.status === 'private');
+                notice('info', live ? __('Publication date staged. Click Update to save the change.', 'smart-schedule')
+                    : !result.future ? (latest && latest.status === 'future'
+                        ? __('Backdate staged. Saving publishes this post immediately with the earlier date.', 'smart-schedule')
+                        : __('Backdate staged. Click Publish to publish with this date, or Save draft to keep it for later.', 'smart-schedule'))
+                    : __('Publishing time staged. Click Schedule or Update to save the post.', 'smart-schedule'));
             }
         });
         active.anchor = button;

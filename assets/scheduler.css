@@ -78,6 +78,7 @@ body.ss-dialog-open {overflow:hidden}
 .ss-ambiguity {margin-top:10px}
 .ss-ambiguity-label {display:block;font-size:12px;margin-bottom:5px}
 .ss-choice {display:block;font-size:12px;padding:5px 0}
+.ss-note {padding:8px;margin:10px 0 0;border-left:3px solid #2271b1;background:#f0f6fc;color:#1d2327;font-size:12px;line-height:1.45}
 .ss-warning {padding:8px;margin:10px 0 0;border-left:3px solid #dba617;background:#fcf9e8;color:#613f0c;font-size:12px;line-height:1.45}
 .ss-dialog-footer {position:sticky;bottom:0;z-index:3;background:#fff;border-top:1px solid #e6e6e6;display:flex;align-items:center;justify-content:space-between;gap:7px;padding:7px 10px 7px 12px;min-height:45px}
 .ss-dialog-footer .ss-advanced-toggle {border:0;background:none;color:var(--ss-accent);font-size:11px!important;font-weight:500;padding:6px 0;text-align:left;white-space:nowrap}
