@@ -67,7 +67,7 @@
         var originalFocus = document.activeElement;
         var state = {
             zone: cfg.zone || cfg.siteZone, clock: cfg.clock === '24' ? '24' : '12',
-            date: '', hour: 12, minute: 0, choice: '', policy: 'instant',
+            date: '', hour: 12, minute: 0, choice: '', policy: 'clock',
             preview: null, request: 0, timer: null, month: null, busy: false,
             status: opts.status || 'draft', postId: opts.postId || cfg.postId || 0
         };
@@ -96,7 +96,7 @@
             '<p class="ss-zone-explain">' + __('Use another timezone, favourite shortcuts and publishing conversion details without changing the simple scheduler.', 'smart-schedule') + '</p>',
             '<label class="ss-search-label" for="ss-zone-search">' + __('Search timezones', 'smart-schedule') + '</label><input type="search" id="ss-zone-search" placeholder="' + __('Search city, region or UTC', 'smart-schedule') + '" autocomplete="off" aria-label="' + __('Search timezones', 'smart-schedule') + '" />',
             '<div class="ss-favorites"></div><button type="button" class="ss-toggle-fav"></button>',
-            '<fieldset class="ss-policy"><legend>' + __('If you switch timezones', 'smart-schedule') + '</legend><label><input type="radio" name="ss-policy" value="instant" checked /> ' + __('Keep the publishing moment', 'smart-schedule') + '</label><label><input type="radio" name="ss-policy" value="clock" /> ' + __('Keep the entered clock time', 'smart-schedule') + '</label></fieldset>',
+            '<fieldset class="ss-policy"><legend>' + __('If you switch timezones', 'smart-schedule') + '</legend><label><input type="radio" name="ss-policy" value="clock" checked /> ' + __('Keep the entered clock time', 'smart-schedule') + '</label><label><input type="radio" name="ss-policy" value="instant" /> ' + __('Keep the publishing moment', 'smart-schedule') + '</label></fieldset>',
             '<section class="ss-conversion" aria-label="' + __('Timezone conversion', 'smart-schedule') + '"><h3>' + __('Conversion details', 'smart-schedule') + '</h3><div class="ss-preview" aria-live="polite">' + __('Calculating…', 'smart-schedule') + '</div></section>',
             '<button type="button" class="ss-reset">' + __('Reset to saved time', 'smart-schedule') + '</button>',
             '</aside>',
@@ -429,7 +429,7 @@
                 api('GET', 'format', {utc:previousInstant, timezone:next, post_id:state.postId}).then(function(result) {
                     if (token === state.request) { applyFormat(result); }
                 }).catch(function(err) { if (token === state.request) { renderPreview({message:err.message || __('Conversion failed.', 'smart-schedule')}); } });
-            } else { schedule(); }
+            } else { schedule(0); }
         }
         function reset() {
             if (!original) { return; }

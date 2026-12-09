@@ -42,7 +42,8 @@ with sync_playwright() as p:
     assert page.locator('#ss-zone').input_value()=='America/Toronto', 'Classic picker did not default to the website timezone'
     assert not page.locator('.ss-compact-conversion').is_visible()
     page.locator('#ss-zone').select_option('America/Los_Angeles')
-    page.wait_for_function("document.querySelector('#ss-hour').value === '09'")
+    page.wait_for_function("document.querySelector('.ss-compact-conversion') && document.querySelector('.ss-compact-conversion').textContent.includes('3:30 PM')")
+    assert page.locator('#ss-hour').input_value()=='12'
     page.locator('.ss-compact-conversion').wait_for()
     page.get_by_role('button',name='Apply',exact=True).click()
     page.locator('.ss-native-shell').wait_for(state='detached')
@@ -50,7 +51,7 @@ with sync_playwright() as p:
     assert page.locator('#aa').input_value()=='2026'
     assert page.locator('#mm').input_value()=='11'
     assert page.locator('#jj').input_value()=='20'
-    assert page.locator('#hh').input_value()=='12'
+    assert page.locator('#hh').input_value()=='15'
     assert page.locator('#mn').input_value()=='30'
     assert page.locator('input[name="edit_date"]').input_value()=='true'
     page.set_content(html)

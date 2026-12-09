@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.2 (2026-12-09)
+
+- **Default timezone switch policy keeps the entered clock time.** Switching timezones in the scheduler now defaults to **Keep the entered clock time** (`clock`) instead of **Keep the publishing moment** (`instant`), so typing a time first and then selecting a timezone (e.g. typing `12:30` and picking PST) preserves `12:30` in the chosen timezone and immediately updates the converted website-time preview rather than rewriting the entered time. **Keep the publishing moment** remains available under **Advanced options**.
+- Triggered immediate conversion preview (`schedule(0)`) on timezone change instead of waiting for the typing debounce.
+- Updated browser test assertions in `tests/test-browser.py` and `tests/test-classic-browser.py` to cover both the default `clock` behavior and opt-in `instant` conversion.
+
 ## 1.5.1 (2026-12-09)
 
 - **WordPress 7.2 compatibility (`DataFormPostSummary` inspector).** WordPress 7.2 replaced the Post sidebar's `PostSchedulePanel` (`.editor-post-schedule__dialog-toggle`) with a `DataForm`-driven summary panel (`.editor-post-summary` → `.dataforms-layouts-panel__field-trigger-icon` for the Date field). Smart Schedule now intercepts the WordPress 7.2 DataForm Date trigger (matching core's localized Date field labels in every language) while keeping full backwards compatibility with WordPress 6.6–7.1's `.editor-post-schedule__dialog-toggle`.

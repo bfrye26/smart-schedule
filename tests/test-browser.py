@@ -54,30 +54,35 @@ with sync_playwright() as playwright:
     assert 'Website time' in page.locator('#ss-zone option:checked').inner_text()
     assert not page.locator('.ss-compact-conversion').is_visible(), 'No conversion summary should show for the website timezone'
     assert page.locator('#ss-hour').input_value() == '12'
+    # Default policy keeps the entered clock time when switching timezones.
     page.locator('#ss-zone').select_option('America/Los_Angeles')
-    page.wait_for_function("document.querySelector('#ss-hour').value === '09'")
+    page.wait_for_function("document.querySelector('.ss-compact-conversion') && document.querySelector('.ss-compact-conversion').textContent.includes('3:30 PM')")
+    assert page.locator('#ss-hour').input_value() == '12', 'Switching timezone should keep the entered clock time by default'
     assert page.locator('.ss-compact-conversion').is_visible(), 'Website time summary must show for a different timezone'
-    assert '12:30 PM' in page.locator('.ss-compact-conversion').inner_text()
+    assert '3:30 PM' in page.locator('.ss-compact-conversion').inner_text()
     assert page.locator('.ss-dialog').evaluate('(n)=>n.scrollHeight<=n.clientHeight+2'), 'Compact editor should fit in a normal 1050px viewport'
     page.screenshot(path=str(artifacts / 'native-popover-compact.png'))
     page.get_by_role('button', name='Advanced options').click()
     assert page.locator('.ss-policy').is_visible()
+    assert page.locator('input[name="ss-policy"][value="clock"]').is_checked()
     assert page.locator('#ss-zone-search').is_visible()
     assert page.locator('.ss-preview-row').first.is_visible()
-    assert '9:30 AM' in page.locator('.ss-preview-row').first.inner_text()
-    assert '12:30 PM' in page.locator('.ss-preview-row').nth(1).inner_text()
+    assert '12:30 PM' in page.locator('.ss-preview-row').first.inner_text()
+    assert '3:30 PM' in page.locator('.ss-preview-row').nth(1).inner_text()
     assert page.locator('.ss-advanced-toggle').get_attribute('aria-expanded') == 'true'
     assert page.locator('.ss-dialog').bounding_box()['width'] <= 645, 'Advanced popup too wide'
     assert page.locator('.ss-advanced-region').bounding_box()['x'] > page.locator('.ss-calendar').bounding_box()['x'] + 250, 'Advanced controls should open beside calendar'
     page.screenshot(path=str(artifacts / 'native-popover-advanced.png'))
     page.get_by_role('button', name='24-hour').click()
-    assert page.locator('#ss-hour').input_value() == '09'
-    assert '09:30' in page.locator('.ss-preview-row').first.inner_text()
+    assert page.locator('#ss-hour').input_value() == '12'
+    assert '12:30' in page.locator('.ss-preview-row').first.inner_text()
     page.locator('#ss-hour').fill('99')
     assert page.locator('.ss-apply').is_disabled()
     page.locator('#ss-hour').fill('09')
     page.locator('#ss-hour').dispatch_event('change')
     page.wait_for_function("!document.querySelector('.ss-apply').disabled")
+    # Switching to "Keep the publishing moment" converts 09:30 PST -> 12:30 EST.
+    page.locator('input[name="ss-policy"][value="instant"]').check()
     page.locator('#ss-zone').select_option('America/Toronto')
     page.wait_for_function("document.querySelector('#ss-hour').value === '12'")
     assert not page.locator('.ss-compact-conversion').is_visible(), 'Website time should not show a duplicate conversion when website timezone is selected'
