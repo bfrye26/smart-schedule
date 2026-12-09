@@ -48,6 +48,7 @@ final class Smart_Schedule {
         // 1.4.0: adds the missed-schedule watchdog (on by default through the
         // defaults merge); register its cron event and drop the old diag cache.
         // 1.5.0: backdating allowed for every post status; no data migration needed.
+        // 1.5.1: WordPress 7.2 DataForm inspector compatibility; no data migration needed.
         $opts = get_option( self::OPTION, array() );
         if ( is_array( $opts ) && array_key_exists( 'default_zone', $opts ) ) {
             unset( $opts['default_zone'] );
@@ -325,6 +326,11 @@ final class Smart_Schedule {
             'weekStart'   => (int) get_option( 'start_of_week', 0 ),
             'utcNow'      => gmdate( 'Y-m-d\TH:i:s\Z' ),
             'postId'      => get_the_ID() ? (int) get_the_ID() : 0,
+            // WordPress core's translated DataForm Date-field labels (WP 7.2+ inspector).
+            // Default text domain is intentional to match core-fields and @wordpress/dataviews.
+            'dateFieldLabel'     => __( 'Date' ),
+            'editDateLabel'      => sprintf( function_exists( '_x' ) ? _x( 'Edit %s', 'field' ) : 'Edit %s', __( 'Date' ) ),
+            'editDateErrorLabel' => sprintf( function_exists( '_x' ) ? _x( 'Edit %s (has errors)', 'field' ) : 'Edit %s (has errors)', __( 'Date' ) ),
         );
     }
 

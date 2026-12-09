@@ -321,6 +321,44 @@ with sync_playwright() as playwright:
     assert page.locator('.ss-native-shell').count() == 1, 'Now closed the picker although the reset failed'
     assert page.locator('.ss-dialog-header .ss-now').is_enabled(), 'Now stayed disabled after a failure'
     page.keyboard.press('Escape')
+    # WordPress 7.2 DataFormPostSummary inspector: intercept the Date field
+    # trigger inside .editor-post-summary, ignore other DataForm fields (Status),
+    # and clear staged UTC intent if DataForm nulls the date.
+    wp72_html = html.replace(
+        '<div class="publish-row"><span>Publish</span><button class="editor-post-schedule__dialog-toggle" aria-label="Change date: November 20 2026">November 20, 2026</button></div>',
+        '<div class="editor-post-summary">'
+        '<div class="dataforms-layouts-panel__field-dropdown-anchor"><div class="dataforms-layouts-panel__field-trigger">'
+        '<span class="dataforms-layouts-panel__field-label">Status</span>'
+        '<span class="dataforms-layouts-panel__field-control">Scheduled</span>'
+        '<button type="button" class="dataforms-layouts-panel__field-trigger-icon" aria-label="Edit Status"></button>'
+        '</div></div>'
+        '<div class="dataforms-layouts-panel__field-dropdown-anchor"><div class="dataforms-layouts-panel__field-trigger">'
+        '<span class="dataforms-layouts-panel__field-label">Date</span>'
+        '<span class="dataforms-layouts-panel__field-control">November 20, 2026</span>'
+        '<button type="button" class="dataforms-layouts-panel__field-trigger-icon" aria-label="Edit Date"></button>'
+        '</div></div>'
+        '</div>'
+    ).replace(
+        "document.querySelector('.editor-post-schedule__dialog-toggle').addEventListener('click',function(){window.nativeClicks++;});",
+        "window.statusClicks=0;document.querySelector('[aria-label=\"Edit Status\"]').addEventListener('click',function(){window.statusClicks++;});"
+        "document.querySelector('[aria-label=\"Edit Date\"]').addEventListener('click',function(){window.nativeClicks++;});"
+    )
+    page.clock.set_fixed_time('2026-11-17T12:00:00Z')
+    page.set_content(wp72_html)
+    page.locator('[aria-label="Edit Status"]').click()
+    assert page.evaluate('window.statusClicks') == 1, 'Non-Date DataForm field (Status) was incorrectly intercepted'
+    assert page.locator('.ss-native-shell').count() == 0, 'Smart Schedule opened for Status field'
+    df_date = page.locator('[aria-label="Edit Date"]')
+    df_date.click()
+    page.locator('.ss-native-shell').wait_for()
+    assert page.evaluate('window.nativeClicks') == 0, 'WP 7.2 DataForm Date click was not intercepted'
+    page.wait_for_function("!document.querySelector('.ss-apply').disabled")
+    page.locator('.ss-apply').click()
+    page.locator('.ss-native-shell').wait_for(state='detached')
+    assert page.evaluate('window.edits.smart_schedule_utc_intent') == '2026-11-20T17:30:00Z'
+    # Nulling date outside the picker (e.g. Status changed away from future) must clear staged intent.
+    page.evaluate("wp.data.dispatch('core/editor').editPost({date:null})")
+    assert page.evaluate('window.edits.smart_schedule_utc_intent') == '', 'Staged UTC intent was not cleared when date became null'
     browser.close()
-    print('PASS: Gutenberg native popup, compact/advanced widths, conversion, calendar keyboard nav, staged saves, save verification (match + mismatch), intent clearing, published date editing, future safeguards, lead-time floor, REST fallback, Now reset (null date, stale-intent clear, reopen, scheduled, REST failure), keyboard and mobile')
+    print('PASS: Gutenberg native popup, WP 7.2 DataForm Date trigger, compact/advanced widths, conversion, calendar keyboard nav, staged saves, save verification (match + mismatch), intent clearing, published date editing, future safeguards, lead-time floor, REST fallback, Now reset (null date, stale-intent clear, reopen, scheduled, REST failure), keyboard and mobile')
     print('Screenshots: ' + str(artifacts))

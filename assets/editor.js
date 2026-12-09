@@ -1,23 +1,62 @@
 /* global wp, SmartScheduleUI, SmartScheduleData */
 /**
- * Gutenberg integration for the existing Publish date row.
+ * Gutenberg integration for the existing Publish / Date row.
  *
- * The editor has no supported SlotFill for replacing PostSchedulePanel's
- * internal Dropdown. Capture the documented component's rendered toggle
- * before React's delegated handler, and open our accessible anchored picker.
- * If WordPress changes the toggle markup, its own control remains intact.
+ * WordPress 7.2 renders the document inspector with DataFormPostSummary
+ * (.editor-post-summary -> .dataforms-layouts-panel__field-trigger-icon for the
+ * Date field); WordPress 6.6-7.1 renders PostSchedulePanel with
+ * .editor-post-schedule__dialog-toggle. Capture either toggle in the capture
+ * phase before React's delegated handler, and open our accessible anchored
+ * picker. If WordPress changes both markups, its own control remains intact.
  */
 (function (window, document) {
     'use strict';
     if (!window.wp || !wp.data || !window.SmartScheduleUI) { return; }
     var __ = (wp.i18n && wp.i18n.__) ? wp.i18n.__ : function (s) { return s; };
 
-    var SELECTOR = '.editor-post-schedule__dialog-toggle';
+    var LEGACY_SELECTOR = '.editor-post-schedule__dialog-toggle';
+    var DATAFORM_SUMMARY = '.editor-post-summary';
+    var DATAFORM_TRIGGER = '.dataforms-layouts-panel__field-trigger';
+    var DATAFORM_BUTTON = '.dataforms-layouts-panel__field-trigger-icon';
+    var DATAFORM_LABEL = '.dataforms-layouts-panel__field-label';
+    var cfg = window.SmartScheduleData || {};
+    var DATE_LABEL = cfg.dateFieldLabel || 'Date';
+    var EDIT_DATE_LABELS = [
+        cfg.editDateLabel || 'Edit Date',
+        cfg.editDateErrorLabel || 'Edit Date (has errors)'
+    ];
     var active = null;
     var pending = null;
     var awaitingSave = false;
     var lastSaving = false;
     var warnedMissingToggle = false;
+    var missingChecks = 0;
+
+    function isDateDataFormButton(button) {
+        if (!button || !button.closest || !button.closest(DATAFORM_SUMMARY)) { return false; }
+        var aria = (button.getAttribute('aria-label') || '').trim();
+        if (aria && EDIT_DATE_LABELS.indexOf(aria) >= 0) { return true; }
+        var row = button.closest(DATAFORM_TRIGGER);
+        var label = row && row.querySelector(DATAFORM_LABEL);
+        return !!(label && label.textContent.trim() === DATE_LABEL);
+    }
+    function resolveToggle(target) {
+        if (!target || !target.closest) { return null; }
+        var legacy = target.closest(LEGACY_SELECTOR);
+        if (legacy) { return legacy; }
+        var dfBtn = target.closest(DATAFORM_BUTTON);
+        if (dfBtn && isDateDataFormButton(dfBtn)) { return dfBtn; }
+        return null;
+    }
+    function findToggle() {
+        var legacy = document.querySelector(LEGACY_SELECTOR);
+        if (legacy) { return legacy; }
+        var buttons = document.querySelectorAll(DATAFORM_SUMMARY + ' ' + DATAFORM_BUTTON);
+        for (var i = 0; i < buttons.length; i++) {
+            if (isDateDataFormButton(buttons[i])) { return buttons[i]; }
+        }
+        return null;
+    }
 
     function editorStore() { return wp.data.select('core/editor'); }
     function utcString(value) {
@@ -50,15 +89,27 @@
             store.createNotice(level, text, {type:'snackbar', isDismissible:true});
         }
     }
-    // The integration relies on Gutenberg's current toggle markup. If a future
-    // editor release renames it, fail loudly (console + one admin notice)
-    // instead of silently reverting to the native picker.
+    // The integration relies on Gutenberg's publish-date toggle markup (either
+    // WordPress 7.2+'s DataForm Date field or the legacy PostSchedulePanel).
+    // If a future editor release renames both, fail loudly (console + one admin
+    // notice) instead of silently reverting to the native picker.
     function watchToggle() {
-        if (warnedMissingToggle || document.querySelector(SELECTOR)) { return; }
+        if (warnedMissingToggle) { return; }
+        if (findToggle()) {
+            window.clearInterval(watchTimer);
+            return;
+        }
         var editorReady = wp.data.select('core/editor') && wp.data.select('core/editor').getCurrentPostId;
         if (!editorReady || !wp.data.select('core/editor').getCurrentPostId()) { return; }
+        // WordPress 7.2 loads DataForm entity fields asynchronously; give the
+        // inspector a few ticks to finish mounting before warning.
+        var summary = document.querySelector(DATAFORM_SUMMARY);
+        var hasAnyTrigger = !!(summary && summary.querySelector(DATAFORM_TRIGGER));
+        missingChecks++;
+        if (!hasAnyTrigger && missingChecks < 5) { return; }
         warnedMissingToggle = true;
-        if (window.console && console.warn) { console.warn('Smart Schedule: the Gutenberg publish-date toggle (' + SELECTOR + ') was not found. The native picker remains active; the plugin may need an update for this WordPress version.'); }
+        window.clearInterval(watchTimer);
+        if (window.console && console.warn) { console.warn('Smart Schedule: the Gutenberg publish-date toggle was not found. The native picker remains active; the plugin may need an update for this WordPress version.'); }
         notice('warning', __('Smart Schedule could not find the editor publish-date control. The native WordPress picker is being used instead.', 'smart-schedule'));
     }
     var watchTimer = window.setInterval(watchToggle, 2000);
@@ -129,7 +180,7 @@
     // WordPress renders this button dynamically. Delegating in capture phase
     // also covers toggles mounted after the plugin enqueues.
     document.addEventListener('click', function (event) {
-        var button = event.target && event.target.closest ? event.target.closest(SELECTOR) : null;
+        var button = resolveToggle(event.target);
         if (!button || !button.isConnected) { return; }
         var post = postState();
         if (!post) { return; }
@@ -138,13 +189,14 @@
         catch (err) { notice('error', __('Smart Schedule could not open:', 'smart-schedule') + ' ' + (err.message || __('Unknown error', 'smart-schedule'))); }
     }, true);
 
-    // If a user edits the native date elsewhere after staging, do not let the
-    // previous intent silently override that newer change.
+    // If a user edits or clears the native date elsewhere after staging (for
+    // example changing Status away from Scheduled in WP 7.2's DataForm), do not
+    // let the previous intent silently override or conflict with that change.
     var unsubscribe = wp.data.subscribe(function () {
         var store = editorStore();
         if (!store || !store.getEditedPostAttribute) { return; }
         var editedDate = store.getEditedPostAttribute('date');
-        if (pending && editedDate && editedDate.slice(0, 19) !== pending.site) {
+        if (pending && (!editedDate || editedDate.slice(0, 19) !== pending.site)) {
             pending = null;
             awaitingSave = false;
             wp.data.dispatch('core/editor').editPost({smart_schedule_utc_intent:''});

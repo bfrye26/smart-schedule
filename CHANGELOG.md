@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.1 (2026-12-09)
+
+- **WordPress 7.2 compatibility (`DataFormPostSummary` inspector).** WordPress 7.2 replaced the Post sidebar's `PostSchedulePanel` (`.editor-post-schedule__dialog-toggle`) with a `DataForm`-driven summary panel (`.editor-post-summary` → `.dataforms-layouts-panel__field-trigger-icon` for the Date field). Smart Schedule now intercepts the WordPress 7.2 DataForm Date trigger (matching core's localized Date field labels in every language) while keeping full backwards compatibility with WordPress 6.6–7.1's `.editor-post-schedule__dialog-toggle`.
+- **Stale UTC intent cleanup on null date.** Clearing the post date outside the picker (for example, changing Status away from Scheduled in WordPress 7.2's DataForm) now also clears any staged `smart_schedule_utc_intent` so subsequent saves cannot fail with a 409 date-mismatch error.
+- **Async DataForm detection.** The missing-toggle watcher now recognizes both the WordPress 7.2 DataForm Date trigger and the legacy toggle, stops once found, and waits for WordPress 7.2's asynchronous entity-fields load before warning.
+- Updated `Tested up to` to `7.2`.
+
 ## 1.5.0 (2026-12-04)
 
 - **Backdating for every post.** Past dates were only accepted on posts that were already published; drafts and scheduled posts were refused both in the picker and on the server. Now any post can take a past date, as in core WordPress:
